@@ -68,10 +68,13 @@ drill's own token).
 | D12 | Offline mode | `--simulate` runs the same engine against `SimChain` (in-memory RWA model). Labelled SIMULATED everywhere. | architect (Working product + Code quality; judges without testnet) |
 | D13 | Report links | stellar.expert testnet links, never RPC (RPC retention is 120,960 ledgers ≈ 7 days, measured 2026-12-18 — gone before judging ends). | architect |
 | D14 | Secrets | Generated role keys live only in git-ignored `.env.drill`; the deployment file stores env-var **names**. Keys pass to child processes via env, never argv. | architect (conventions §Safety, Rules §4) |
-| D15 | Runtime + deps | Node ≥ 22.13 (Wizard CLI engine), ESM, TypeScript 5.9.3 strict, `@stellar/stellar-sdk` 17.4.0 (event baseline), `tsx` 4.23.16, `vitest` 4.1.12, `@types/node` 22.20.8. CLI parsing via `node:util` `parseArgs`; env loading via `process.loadEnvFile`. No other runtime deps. | architect |
+| D15 | Runtime + deps | Node ≥ 22.13 (Wizard CLI engine), ESM, TypeScript 5.9.3 strict, `@stellar/stellar-sdk` 17.4.0 (event baseline), `tsx` 4.23.16, `vitest` 5.1.2, `@types/node` 22.20.8. CLI parsing via `node:util` `parseArgs`; env loading via `process.loadEnvFile`. No other runtime deps. vitest 4.1.12 was rejected: on npm 10.9.4 a single `npm install` of this set fails with `Cannot read properties of null (reading 'edgesOut')` (its optional peer resolves to `@vitest/browser-playwright@5.1.2`); the set above installed and ran cleanly on 2026-12-18. | architect (verified locally) |
 | D16 | CLI invocation | Run through npm scripts with `tsx` (no build step): `npm run fire-drill -- <cmd>`, `npm run demo`, `npm run demo:sim`. | architect (one-command demo rule) |
 | D17 | README schema | `R3-cli-tool v1 + event-overlay`, overlay heading `## How to run`. | architect (readme-schemas decision table; event mandates "How to run") |
 | D18 | Day-1 dependency | A human-gated spike task, first in the testnet plan, runs the Wizard pipeline by hand and records the facts the provisioning code assumes (§11). | brief Feasibility notes |
+| D19 | Onboarding owner | Each actor deploys its own identity contract (owner = the actor) and signs its own `add_claim`; only the IRS registration is signed by Manager. Keeps the Manager key's queue short and mirrors a holder owning their identity. | architect (spec review) |
+| D20 | Trusted issuers in the Wizard config | `trustedIssuers: []`; provisioning adds the drill's own claim issuer contract with `add_trusted_issuer`. Both variants pass `rwa-wizard validate` (checked 2026-12-18); the empty list avoids registering a non-contract issuer. | architect (verified locally) |
+| D21 | Which bash runs the Wizard scripts | `FIRE_DRILL_BASH` if set; on Windows `C:\Program Files\Git\bin\bash.exe` if it exists, else error with a fix hint; elsewhere `bash`. Plain `bash` from Node on Windows resolves to WSL's `bash.exe` (checked 2026-12-18), which runs in Linux without the Stellar CLI. | architect (verified locally) |
 
 ## 3. Verified platform facts (checked 2026-12-18)
 
@@ -91,7 +94,19 @@ Everything below was read from source or measured live; plans paste these, never
   ```
   (module contracts add their own keys; we configure none).
 - Role per control (generator `rwa-token-roles.ts`): a config role named `Pauser` guards `pause/unpause`; `Minter` → `mint`; `Burner` → `burn`; `Freezer` → `set_address_frozen`; `Partial-Freezer` → `freeze_partial_tokens` / `unfreeze_partial_tokens`; `Forced-Transfer` → `forced_transfer`; `Recovery` → `recover_balance`. An unassigned control falls back to `#[only_admin]`.
-- Expected build outputs (crate name → wasm, `target/wasm32v1-none/release/`): `rwa_claim_issuer_example.wasm`, `rwa_identity_example.wasm`. **Confirmed or corrected by the Day-1 spike (§11).**
+- **Checked locally 2026-12-18** (`npx --yes @openzeppelin/rwa-wizard-cli@0.2.0 validate` / `generate --include-identity-support` with the §9 template, no build or deploy):
+  - "Configuration is valid" for both `trustedIssuers: []` and a G-address issuer.
+  - Generated tree: `contracts/{rwa-token,compliance,identity-verifier,claim-topics-issuers,identity-registry-storage,claim-issuer,identity}`, `scripts/{build.sh,deploy.sh}`, `tools/sign-claim`. No `bootstrap-demo-mint.sh` (we set no `initialSupply`).
+  - Crate names: `rwa-token`, `compliance`, `identity-verifier`, `claim-topics-issuers`, `identity-registry-storage`, `rwa-claim-issuer-example`, `rwa-identity-example`.
+  - `build.sh` is `stellar contract build`. Wasm outputs are `target/wasm32v1-none/release/<crate with _>.wasm`, so the drill needs `rwa_claim_issuer_example.wasm` and `rwa_identity_example.wasm`.
+  - `deploy.sh` (334 lines):
+    - It deploys only the 5 core contracts, with `--source-account "$SOURCE_ACCOUNT"`.
+    - It verifies the admin and manager signers. Each `*_SOURCE_ACCOUNT` must be a G-address or resolve via `stellar keys address <value>` to the configured Admin/Manager address, otherwise it prints "signer mismatch" and exits 1.
+    - It passes the role addresses to the token constructor (`--minter '["G…"]' --freezer … --partialfr … --forcedtra … --recovery … --pauser …`).
+    - Post-deploy, it signs as `$MANAGER_SOURCE_ACCOUNT` to `bind_token` on compliance and IRS and to `add_claim_topic --claim_topic 1`. It adds no trusted issuer when the list is empty.
+    - It finally writes `deployment-manifest.json` with exactly the keys shown above.
+  - The script redacts `S…` values in its output (`display_identity`), so secret keys passed through env are an intended input. The Day-1 spike confirms that `stellar keys address S…` resolves (§11).
+- Generated claim issuer: `is_claim_valid` requires scheme 101, a key allowed for the topic, `valid_until` not passed, and a signature over the §3.3 message. `allow_key`'s `registry` argument is the CTI address. The generated identity contract has `add_claim` as `#[only_owner]`.
 
 ### 3.2 Token API at the pinned commit (all `operator`/`caller` args must hold the role; they `require_auth`)
 ```rust
@@ -116,7 +131,20 @@ Semantics (from `packages/tokens/src/rwa/storage.rs` at the pin):
 - `forced_transfer` checks `balance ≥ amount` (`InsufficientBalance`, 300) and verifies **only `to`**; it ignores pause and address freeze; if `amount` exceeds the free balance it first unfreezes the shortfall (emits `tokens_unfrozen`).
 - `freeze_partial_tokens` fails with `InsufficientBalance` (300) when `frozen + amount > balance`.
 - `recover_balance(old, new)` verifies `new`, requires the identity registry's recovery target of `old` to equal `new` (`IdentityMismatch`, 313), moves the whole balance with `forced_transfer`, re-freezes the partial amount on `new`, and **if `old` was address-frozen it freezes `new`**; emits `recovery_success`.
-- Error codes: `RWAError` 300 InsufficientBalance, 301 LessThanZero, 302 AddressFrozen, 303 InsufficientFreeTokens, 304 IdentityVerificationFailed, 307 ComplianceNotSet, 308 OnchainIdNotSet, 309 VersionNotSet, 310 ClaimTopicsAndIssuersNotSet, 311 IdentityRegistryStorageNotSet, 312 IdentityVerifierNotSet, 313 IdentityMismatch; `PausableError` 1000 EnforcedPause, 1001 ExpectedPause. Simulation/transaction errors carry the code as `Error(Contract, #<code>)`.
+- Error codes (all read from source at the pin):
+  - `FungibleTokenError` 100 InsufficientBalance, 101 InsufficientAllowance, 102 InvalidLiveUntilLedger, 103 LessThanZero.
+  - `RWAError` 300 InsufficientBalance, 301 LessThanZero, 302 AddressFrozen, 303 InsufficientFreeTokens, 304 IdentityVerificationFailed, 307 ComplianceNotSet, 308 OnchainIdNotSet, 309 VersionNotSet, 310 ClaimTopicsAndIssuersNotSet, 311 IdentityRegistryStorageNotSet, 312 IdentityVerifierNotSet, 313 IdentityMismatch.
+  - `IRSError` 320 IdentityOverwrite, 321 IdentityNotFound, 322 CountryDataNotFound, 323 EmptyCountryList, 324 MaxCountryEntriesReached, 325 AccountRecovered.
+  - `ClaimIssuerError` 350 SigDataMismatch, 351 KeyIsEmpty, 352 KeyAlreadyAllowed, 353 KeyNotFound, 354 NotAllowed.
+  - `PausableError` 1000 EnforcedPause, 1001 ExpectedPause.
+  - `AccessControlError` 2000 Unauthorized (any `only_role` failure).
+  - `OwnableError` 2100 OwnerNotSet.
+  - Simulation and transaction errors carry the code as `Error(Contract, #<code>)`.
+  - Identity verification of an account with **no** IRS entry fails inside the IRS with 321 IdentityNotFound. An account with an identity but no valid claim fails with 304.
+- `transfer_from(spender, from, to, amount)` runs `spender.require_auth()`, then `validate_transfer`, then the allowance spend (101 if insufficient).
+- IRS `recover_identity(old, new)`:
+  - Fails 325 if `new` was itself recovered, 321 if `old` has no identity, and 320 if `new` already has one.
+  - Otherwise it moves identity and profile from `old` to `new` (so `old` is no longer verified) and records `recovered_to(old) = new`.
 - Events (`#[contractevent]`): `transfer` — topics `[Symbol("transfer"), Address from, Address to]`, data single value `i128 amount` (`data_format = "single-value"`). Also `address_frozen` (topics user, is_frozen), `tokens_frozen` / `tokens_unfrozen` (topic user, data map `{amount}`), `recovery_success`, `mint`.
 
 ### 3.3 Identity stack (example contracts + Wizard identity support)
@@ -142,6 +170,31 @@ pub fn __constructor(e: &Env, owner: Address);
 - Live tool versions on 2026-12-18: Stellar CLI 30.1.0 (latest; event baseline 30.0.1), JS SDK 17.5.0 (latest; we pin the baseline 17.4.0), soroban-sdk 30.0.0 on crates.io.
 - `@stellar/stellar-sdk@17.4.0` `rpc.Server` methods used: `getAccount`, `prepareTransaction`, `simulateTransaction`, `sendTransaction` (status `PENDING|DUPLICATE|TRY_AGAIN_LATER|ERROR`), `getTransaction` (status `SUCCESS|FAILED|NOT_FOUND`; success carries `ledger`, `createdAt` (unix s), `returnValue?`), `getLatestLedger` (`sequence`), `getEvents({ startLedger, filters: [{ type: 'contract', contractIds, topics }], limit })` → `{ events: [{ id, ledger, ledgerClosedAt, txHash, contractId?: Contract, topic: xdr.ScVal[], value: xdr.ScVal }], latestLedger, cursor }`; topic filter segments are base64 ScVal XDR or `"*"`.
 - Explorer URLs: `https://stellar.expert/explorer/testnet/tx/<hash>`, `…/contract/<C…>`, `…/account/<G…>`.
+- **SDK 17 XDR model.** Checked by compiling and running a strict-TS probe against 17.4.0 on 2026-12-18. Code written from older-SDK habits breaks here.
+  - The package is ESM (`"type": "module"`, `engines.node >=22.12.0`); import everything from `'@stellar/stellar-sdk'`.
+  - `xdr.ScVal` values are class instances discriminated by a string `type` field (`'scvSymbol'`, `'scvI128'`, `'scvAddress'`, `'scvVec'`, `'scvMap'`, `'scvBool'`, `'scvVoid'`, `'scvU32'`, `'scvBytes'`, `'scvString'`). They have **no `.switch()`**; never call `.switch()`, `.value()` as a method, `.i128().lo()` or similar.
+  - Build values with:
+    - `new Address(s).toScVal()`;
+    - `nativeToScVal(v, { type: 'i128' })`, and likewise `'u32'`;
+    - `xdr.ScVal.scvBool(b)`, `xdr.ScVal.scvSymbol(s)`, `xdr.ScVal.scvBytes(u8)`, `xdr.ScVal.scvString(s)`, `xdr.ScVal.scvVec([...])`, `xdr.ScVal.scvVoid()`;
+    - `xdr.ScVal.scvMap([new xdr.ScMapEntry({ key, val })])`.
+  - Decode with `scValToNative(v)`: i128 → `bigint`, bool → `boolean`, address/symbol → `string`, vec → array, map → object, void → `null`.
+  - Serialise with `v.toXDR('base64')`; parse with `xdr.ScVal.fromXDR(b64, 'base64')`. `xdr.ScVal.scvSymbol('transfer').toXDR('base64') === 'AAAADwAAAAh0cmFuc2Zlcg=='`.
+  - `tx.hash()` returns a `Uint8Array`; use `Buffer.from(tx.hash()).toString('hex')`.
+  - `Keypair.fromRawEd25519Seed(seed32)`, `kp.rawPublicKey()` (32 bytes), `kp.sign(bytes)` (64 bytes), `kp.verify(bytes, sig)`.
+  - `StrKey.encodeContract(bytes32)`, `StrKey.isValidContract`, `StrKey.isValidEd25519PublicKey`. `Networks.TESTNET === 'Test SDF Network ; September 2015'`.
+  - Operations:
+    - `Operation.uploadContractWasm({ wasm })`;
+    - `Operation.createCustomContract({ address: new Address(deployerG), wasmHash: Uint8Array, constructorArgs: ScVal[], salt: Uint8Array(32) })`;
+    - invoke via `new Contract(id).call(method, ...args)`.
+  - `rpc.Server` constructor: `new rpc.Server(url)`. Methods:
+    - `prepareTransaction(tx)` simulates and **throws `new Error(sim.error)`** on a simulation error, else returns the assembled tx;
+    - `simulateTransaction(tx)`, checked with `rpc.Api.isSimulationError(sim)` (`sim.error: string`) and `rpc.Api.isSimulationSuccess(sim)` (`sim.result?.retval`);
+    - `sendTransaction(tx)` → `{ status: 'PENDING'|'DUPLICATE'|'TRY_AGAIN_LATER'|'ERROR', hash, errorResult? }`;
+    - `getTransaction(hash)` → `status` `rpc.Api.GetTransactionStatus.SUCCESS|FAILED|NOT_FOUND`, success carrying `ledger: number`, `createdAt: number` (unix s) and `returnValue?: xdr.ScVal`;
+    - `getLatestLedger()` → `{ sequence }`;
+    - `fundAddress(G)` (friendbot).
+  - Simulation from an account works with `new Account(address, '0')` as the tx source; simulation checks neither the sequence nor whether the account exists.
 
 ## 4. Architecture
 
@@ -301,6 +354,11 @@ export interface EventPage {
   readonly latestLedger: number;
 }
 
+export interface DeployResult {
+  readonly contractId: string;
+  readonly receipt: TxReceipt;
+}
+
 export interface ChainPort {
   readonly mode: 'testnet' | 'simulated';
   latestLedger(): Promise<number>;
@@ -313,7 +371,7 @@ export interface ChainPort {
     signer: Keypair,
     wasmHashHex: string,
     constructorArgs: readonly xdr.ScVal[],
-  ): Promise<string>;
+  ): Promise<DeployResult>;
 }
 
 export class TxFailedError extends Error {
@@ -334,7 +392,9 @@ Contract: `invoke` simulates, assembles, signs with `signer` (which is also the 
 `operator`/`caller`/`from`/`spender`/`owner` argument), submits, and resolves when the tx is in a closed
 ledger; it rejects with `TxFailedError` (contract error code when known). `simulate` never throws for a
 contract error — it returns `ok: false`. `uploadWasm` returns the wasm hash as 64-char lowercase hex.
-`deployContract` returns the new `C…` id. `getEvents` returns all matching events from `startLedger` to the
+`deployContract` deploys with a random 32-byte salt and returns the new `C…` id plus the deploy tx's receipt.
+Both implementations serialize calls per signer: a signer's next transaction is submitted only after its
+previous one landed or failed (Stellar Core accepts one pending transaction per source account). `getEvents` returns all matching events from `startLedger` to the
 latest ledger (callers dedupe by `id`).
 
 ### 5.3 `src/core/playbook.ts`
@@ -584,8 +644,30 @@ export function scToBool(value: xdr.ScVal): boolean;
 export function scToAddress(value: xdr.ScVal): string;
 export function scToSymbol(value: xdr.ScVal): string;
 
+// src/core/playbook.ts (in addition to §5.3)
+export function formatUnits(amount: Units): string; // 7 decimals, e.g. 10000000000n → "1000.0000000"; negative keeps "-"
+
 // src/sim/rwa-model.ts
-export class RwaModel { /* §8 */ }
+export type WasmKind = 'identity' | 'claimIssuer';
+export class SimContractError extends Error {
+  readonly code: number | null;               // null = auth failure (no contract code)
+  constructor(code: number | null, detail: string); // message: code === null ? `Error(Auth, InvalidAction) ${detail}` : `Error(Contract, #${code}) ${detail}`
+}
+export interface SimEmittedEvent { readonly contractId: string; readonly topic: readonly xdr.ScVal[]; readonly value: xdr.ScVal; }
+export interface RwaModelConfig {
+  readonly tokenId: string; readonly irsId: string; readonly ctiId: string;
+  readonly identityVerifierId: string; readonly complianceId: string;
+  readonly admin: string; readonly manager: string;
+  readonly tokenRoles: Readonly<Record<'minter' | 'freezer' | 'partialFreezer' | 'forcedTransfer' | 'recovery' | 'pauser', string>>;
+}
+export interface ModelCallResult { readonly returnValue: xdr.ScVal | null; readonly events: readonly SimEmittedEvent[]; }
+export class RwaModel {
+  constructor(config: RwaModelConfig);
+  registerWasm(wasmHashHex: string, kind: WasmKind): void;
+  deploy(deployer: string, wasmHashHex: string, constructorArgs: readonly xdr.ScVal[], contractId: string): void;
+  invoke(invoker: string, contractId: string, method: string, args: readonly xdr.ScVal[]): ModelCallResult; // throws SimContractError
+  clone(): RwaModel; // deep copy, used for side-effect-free simulation
+}
 // src/sim/sim-chain.ts
 export interface SimEnvironment {
   readonly chain: SimChain;
@@ -593,7 +675,12 @@ export interface SimEnvironment {
   readonly signers: Readonly<Record<RoleName, Keypair>>;
   readonly claimSigningSecretHex: string;
 }
-export class SimChain implements ChainPort { constructor(options?: { ledgerMs?: number; firstLedger?: number }); /* … */ close(): void; }
+export class SimChain implements ChainPort {
+  constructor(model: RwaModel, options?: { ledgerMs?: number; firstLedger?: number });
+  readonly mode: 'simulated';
+  /* every ChainPort method */
+  close(): void;
+}
 export async function createSimEnvironment(options?: { ledgerMs?: number }): Promise<SimEnvironment>;
 
 // src/engine/invocations.ts
@@ -620,7 +707,8 @@ export async function evaluateCheck(chain: ChainPort, check: Check<string>, ctx:
 export function describeCheck(check: Check<string>): string;
 
 // src/engine/runner.ts
-export interface Onboarder { onboard(actor: Keypair): Promise<readonly TxReceipt[]>; }
+export interface LabeledReceipt { readonly label: string; readonly signer: string; readonly receipt: TxReceipt; } // signer: 'actor' | RoleName
+export interface Onboarder { onboard(actor: Keypair): Promise<readonly LabeledReceipt[]>; }
 export interface DrillContext {
   readonly chain: ChainPort;
   readonly deployment: Deployment;
@@ -644,12 +732,24 @@ export function writeReport(result: DrillResult, options: { dir: string; stableN
 
 // src/identity/claims.ts
 export function claimSigningPublicKeyHex(secretSeedHex: string): string;
+export function buildClaimMessage(input: { networkPassphrase: string; claimIssuer: string; identity: string; topic: number; nonce: number; claimData: Uint8Array }): Uint8Array;
 export function signClaim(input: { secretSeedHex: string; claimIssuer: string; identity: string; topic: number; nonce: number; createdAt: bigint; validForDays: number; networkPassphrase: string }): { readonly data: Uint8Array; readonly signature: Uint8Array };
 // src/identity/onboarder.ts
 export class WizardDevClaimsOnboarder implements Onboarder {
   constructor(options: { chain: ChainPort; deployment: Deployment; manager: Keypair; claimSigningSecretHex: string; now: () => Date });
-  onboard(actor: Keypair): Promise<readonly TxReceipt[]>;
+  onboard(actor: Keypair): Promise<readonly LabeledReceipt[]>;
 }
+// Onboarding sequence per actor (D19):
+//   1. chain.deployContract(actor, deployment.onboarding.identityWasmHash, [addressVal(actor)]) → identity id
+//      (label 'deploy identity contract', signer 'actor'; the receipt is the deploy tx).
+//   2. for each topic in deployment.onboarding.claimTopics:
+//      signClaim({ secretSeedHex, claimIssuer: contracts.claimIssuer, identity, topic, nonce: 0,
+//                  createdAt: BigInt(Math.floor(now().getTime() / 1000) - 60), validForDays: 7, networkPassphrase })
+//      → invoke as actor: identity.add_claim(u32 topic, u32 101, address claimIssuer, bytes signature, bytes data,
+//                                              string 'fire-drill://kyc') (label `add claim (topic <n>)`, signer 'actor').
+//   3. invoke as manager: IRS.add_identity_country_data(address actor, address identity,
+//      countryProfilesVal(countryCode), address manager) (label 'register identity', signer 'manager').
+// Step 1's receipt is DeployResult.receipt (ChainPort.deployContract returns { contractId, receipt }).
 
 // src/playbooks/index.ts
 export const PLAYBOOKS: readonly Playbook<string>[];   // [stolenTokens, lostKey, emergencyHalt]
@@ -676,10 +776,12 @@ export class RpcChain implements ChainPort { constructor(options: { rpcUrl: stri
 
 ### 6.1 Run phases (`runDrill`)
 1. **Actors.** For each `ActorSpec`: `Keypair.random()`, `chain.fund(address)` (in parallel), then for actors
-   with `onboard: true` call `ctx.onboarder.onboard(keypair)` (in parallel across actors; the onboarder
-   serializes its own manager-signed calls). Record `actors[name] = address`.
+   with `onboard: true` call `ctx.onboarder.onboard(keypair)` (in parallel across actors; per-signer
+   serialization in the chain adapter orders the manager-signed registrations). Record `actors[name] = address`.
+   Every onboarding receipt becomes a `TxRef` in `setupTxs` with `label: \`onboard ${name}: ${r.label}\``
+   and `actor: r.signer === 'actor' ? name : r.signer`, so the report's timeline links every transaction.
 2. **Setup.** Execute `setup` steps in order. `mint` is signed by `signers.minter` (`mint(to, amount, operator=minter)`); `approve` is signed by the owner actor with `live_until_ledger = latestLedger + liveForLedgers`. Each receipt is a `TxRef` in `setupTxs`.
-3. **Arm.** `startLedger = await chain.latestLedger()`. Start `waitForTransfer` with `matches = e.from === actors[trigger.from] && e.amount >= trigger.minAmount`, `timeoutLedgers = ctx.detectTimeoutLedgers` counted from `startLedger`.
+3. **Arm.** `startLedger = await chain.latestLedger()`. Start `waitForTransfer` with `matches = e.from === actors[trigger.from] && e.amount >= trigger.minAmount`, `timeoutLedgers = ctx.detectTimeoutLedgers` counted from `startLedger`. Attach a no-op `.catch(() => undefined)` to the detection promise immediately (it is awaited later), so a detection failure while the incident is still being submitted is never an unhandled rejection.
 4. **Incident.** Without awaiting detection, invoke the incident (signed by `from` for `transfer`, by `spender` for `transferFrom`). Record `incident` TxRef. Incident failure → verdict FAIL with failure `incident tx failed: <error>`; skip to report.
 5. **Detect.** Await detection → `Detection { eventLedger: event.ledger, detectedAtLedger, ledgersToDetect: detectedAtLedger − event.ledger, txHash: event.txHash }`. Timeout → FAIL `incident not detected within <n> ledgers`; all steps `skipped`.
 6. **Contain.** `baseLedger = detection.eventLedger`. Run `contain` steps through `runScheduled` with `signer = signers[CONTROL_ROLE[kind]].publicKey()`. Each step: resolve `freeBalance` when needed (`balance − frozenTokens` read via `simulate` just before submitting), build `controlInvocation`, `chain.invoke(signerKeypair, spec)`. Landed → `ledgersFromBase = landedLedger − baseLedger`, `pass = ledgersFromBase <= within`. `TxFailedError` → `status: 'failed'`, `error = contractErrorName(errorCode)` (or the message), `pass: false`. Dependents of a failed step are `skipped`, `pass: false`.
@@ -759,10 +861,36 @@ Narrative: an integration holding a holder's key drains 900 tokens to an exploit
 - Restored checks: paused false; transferAllowed `holderB`→`holderA` 1.
 
 ## 8. Simulated mode (`SimChain` + `RwaModel`)
-- `RwaModel` implements §3.2 semantics exactly: balances, address freeze, partial freeze, pause, allowances (with `live_until_ledger`), identity registry (account → identity id, recovery target), role membership per contract (token roles keyed by `RoleName` address; IRS/CTI manager; claim issuer owner), events (`transfer` with single-value amount; others optional). Error codes per §3.2. Access control failures throw code **2000** (`Unauthorized`, simulator-only; documented as such).
-- Identity verification in the simulator = "account has an identity in the IRS (directly or as a recovery target)". Claims are recorded but **not** cryptographically validated (divergence documented in README and every simulated report footer).
-- `SimChain` advances a ledger every `ledgerMs` (default 25) on a timer; each `invoke` lands in the next closed ledger; one pending tx per signer (a second `invoke` from the same signer waits for the next ledger after the first lands); `closedAt = 1_800_000_000 + ledger * 5`; tx hashes are deterministic `sha256(ledger:index:method)` hex; `fund` registers the account; `uploadWasm` returns sha256 of the bytes; `deployContract` assigns a `C…` strkey derived from a counter and recognises the identity / claim-issuer wasm hashes it issued in `createSimEnvironment`. `close()` stops the timer.
-- `createSimEnvironment()` deploys a simulated token stack with fresh role keypairs (every role distinct), registers roles, a claim issuer, and returns a `Deployment` with `network: 'simulated'`, `source.kind: 'simulated'`.
+- `RwaModel` implements the §3.2/§3.3 semantics the drills touch, with the same error codes:
+  - **Token methods:** `mint`, `approve`, `allowance`, `balance`, `transfer`, `transfer_from`, `set_address_frozen`, `is_frozen`, `freeze_partial_tokens`, `unfreeze_partial_tokens`, `get_frozen_tokens`, `forced_transfer`, `recover_balance`, `pause`, `unpause`, `paused`.
+  - **IRS:** `add_identity_country_data`, `recover_identity`, `stored_identity`, `get_recovered_to`.
+  - **CTI:** `add_claim_topic`, `add_trusted_issuer`.
+  - **Claim issuer:** `allow_key`. **Identity contracts:** `add_claim`, which returns a 32-byte id `sha256(issuer ‖ topic)`.
+  - **Auth.** An address argument that the real contract `require_auth`s must equal the invoker, else `SimContractError(null, …)`. A role or owner check failing is code **2000** (`Unauthorized`, the real AccessControl code).
+  - **Events.** Only `transfer` is emitted (topics `[sym transfer, from, to]`, value i128), by `transfer`, `transfer_from`, `forced_transfer` and `recover_balance`.
+  - **Compliance** is a no-op, since the drill config has no modules.
+- **Identity verification in the simulator.**
+  - No IRS identity → 321.
+  - Otherwise the account's identity contract must hold, for every CTI topic, a claim whose issuer is a trusted issuer for that topic, else 304.
+  - Claims are recorded but **not** cryptographically validated. This divergence is documented in the README and in every simulated report footer.
+- **`SimChain` ledgers.**
+  - It closes a ledger every `ledgerMs` (default **50**; the e2e tests use **100** for headroom on slow runners) on a `setInterval` that is not `unref`'d. `close()` clears it.
+  - At each close it applies queued transactions in submission order, **at most one per signer per ledger**. A transaction submitted while ledger L is open lands in L+1 at the earliest.
+  - `invoke` first simulates against `model.clone()` and rejects immediately (hash and ledger null) on error, mirroring `RpcChain`. At close it applies to the real model and can still fail (`TxFailedError` with hash and ledger).
+  - Invoking from an address that was never `fund`ed rejects with `account not found`.
+- **`SimChain` values.**
+  - `closedAt = 1_800_000_000 + ledger * 5`.
+  - Tx hash = sha256 hex of `${ledger}:${indexInLedger}:${method}:${signer}`.
+  - Event ids are `${ledger padded to 10}-${index padded to 4}`.
+  - `getEvents` matches a filter whose topic list has the same length as the event's topics, with `'*'` or the exact base64 XDR per segment.
+  - `uploadWasm` returns the sha256 hex of the bytes.
+  - `deployContract` gets its id from `StrKey.encodeContract(sha256('sim-contract-' + counter))`, lands like any invoke, and calls `model.deploy`.
+- **`createSimEnvironment()`:**
+  - Generates one fresh keypair per role and funds them.
+  - Builds deterministic ids for token/IRS/CTI/verifier/compliance (`StrKey.encodeContract(sha256('sim-' + name))`).
+  - Uploads two marker blobs (`sim-identity-wasm`, `sim-claim-issuer-wasm`) and registers them as `identity` / `claimIssuer`.
+  - As manager, runs `add_claim_topic(1)`. Deploys a claim issuer owned by admin. As manager, runs `add_trusted_issuer(claimIssuer, [1])`. As admin, runs `allow_key(<pubkey of a random claim seed>, cti, 1)`.
+  - Returns a `Deployment` with `network: 'simulated'`, `rpcUrl: 'sim://local'`, `networkPassphrase: TESTNET_PASSPHRASE`, `source.kind: 'simulated'`, and secret env names `SIM_<ROLE>` (never read).
 
 ## 9. Provisioning (`fire-drill provision`) — testnet
 1. **Keys** (`provision/keys.ts`): `generateProvisionKeys()` → one `Keypair.random()` per `RoleName` plus a 32-byte random claim-signing seed (hex). `renderEnvFile()` writes `.env.drill` lines `NAME=value` using `ENV_NAMES`:
@@ -780,7 +908,7 @@ Narrative: an integration holding a holder's key drains 900 tokens to an exploit
      },
      "identityVerification": {
        "claimTopics": [{ "id": 1, "name": "KYC" }],
-       "trustedIssuers": [{ "address": "__ADMIN__", "claimTopics": [1] }],
+       "trustedIssuers": [],
        "controls": { "addressFreezing": true, "partialTokenFreezing": true, "recovery": true, "forcedTransfers": true }
      },
      "compliance": { "modules": [] },
@@ -800,7 +928,11 @@ Narrative: an integration holding a holder's key drains 900 tokens to an exploit
    }
    ```
 4. **Generate**: `npx --yes @openzeppelin/rwa-wizard-cli@0.2.0 generate -c .drill/wizard-config.json -o .drill/wizard --include-identity-support`.
-5. **Build**: `bash scripts/build.sh` (cwd `.drill/wizard`). **Deploy**: `bash scripts/deploy.sh` (cwd `.drill/wizard`, env `SOURCE_ACCOUNT=ADMIN_SOURCE_ACCOUNT=<admin secret>`, `MANAGER_SOURCE_ACCOUNT=<manager secret>`). Secrets only in the child env.
+5. **Build**: `<bash> scripts/build.sh` (cwd `.drill/wizard`). **Deploy**: `<bash> scripts/deploy.sh` (cwd `.drill/wizard`, env `SOURCE_ACCOUNT=ADMIN_SOURCE_ACCOUNT=<admin secret>`, `MANAGER_SOURCE_ACCOUNT=<manager secret>`). Secrets only in the child env.
+   - `<bash>` comes from `provision/process.ts` `resolveBash(env, platform, exists)` per D21.
+   - The same module's `runProcess(command, args, { cwd, env, log })` spawns with `shell: process.platform === 'win32'` only for `npx` (Node refuses to spawn `.cmd` files without a shell). It streams stdout and stderr lines to `log` and resolves `{ code, stdout, stderr }`.
+   - On Windows the npx command is `npx.cmd`.
+   - Arguments never contain secrets, and the paths passed are relative to the repo root, so they contain no spaces.
 6. **Read** `.drill/wizard/deployment-manifest.json` (`provision/wizard-manifest.ts`), map `RWA_TOKEN_ADDRESS → token`, `IRS_ADDRESS → identityRegistryStorage`, `IDENTITY_VERIFIER_ADDRESS → identityVerifier`, `CTI_ADDRESS → claimTopicsAndIssuers`, `COMPLIANCE_ADDRESS → compliance`; verify `admin`/`manager` equal our keys.
 7. **Identity setup** (`provision/identity-setup.ts`): upload `rwa_claim_issuer_example.wasm` and `rwa_identity_example.wasm` (`wizard-paths.ts`); deploy the claim issuer with `owner = admin`; `add_trusted_issuer(claimIssuer, [1], manager)` signed by manager; `allow_key(claimSigningPublicKey, cti, 1)` signed by admin.
 8. **Write** `drill.deployment.json` (`serializeDeployment`) with `source.kind: 'provisioned'`, `wizardCliVersion: '0.2.0'`, `countryCode: 756`, `claimTopics: [1]`, role refs `{ address, secretEnv: ENV_NAMES[role] }`. Print the contract explorer links.
@@ -821,10 +953,12 @@ Run by the user or the gate-concierge on the build machine; records `docs/spike/
 with these exact field labels filled: `Stellar CLI version:`, `Rust target wasm32v1-none installed:`,
 `Wizard generate command:`, `Wizard validate result:`, `build.sh result:`, `Wasm files found:` (the full
 list under `target/wasm32v1-none/release/`), `deployment-manifest.json keys:`, `RWA_TOKEN_ADDRESS:`,
-`set_address_frozen tx:`, `forced_transfer tx:`, `Same-account second tx in one ledger:` (observed
-behaviour), `Deviations from spec §3:`. Uses the template config with one fresh funded key for every
-role. If a deviation contradicts §3.1/§9, the architect issues a one-task plan fix before provisioning
-tasks run.
+`stellar keys address with a secret key:` (does `stellar keys address "$S"` print the matching G
+address — this is what `deploy.sh` relies on), `set_address_frozen tx:`, `pause tx:`,
+`unpause tx:`, `Deviations from spec §3:`. (`forced_transfer` while paused needs no live check: the generated `rwa-token` wraps it only in `#[only_role(operator, "forcedtra")]`, with no pause guard, and the pinned `forced_transfer` never reads `paused()`. Both were read from source on 2026-12-18.) It uses the
+template config with one fresh funded key for every role, and passes the admin and manager secrets to
+`deploy.sh` through env exactly as provisioning will. If a deviation contradicts §3.1/§9, the architect issues a
+one-task plan fix before the provisioning tasks run.
 
 ## 12. CLI
 `src/cli.ts` → `main(argv)` → `src/cli/args.ts` `parseCli(argv)` → `src/cli/commands.ts`.
@@ -863,10 +997,12 @@ JSON (`resultToJson`) is the `DrillResult` with bigints as decimal strings.
 - CLI catches `DeploymentError`, `PlaybookError`, missing env, missing tool binaries → exit 2 with a one-line fix hint.
 
 ## 15. Testing strategy
-- **Unit** (vitest, offline): errors, scval round-trips, `definePlaybook` validation + a `// @ts-expect-error` misspelled-actor type test checked by `tsc --noEmit`, `RwaModel` (every rule in §3.2 incl. order of checks), `SimChain` (ledger timing, per-signer queue, events), invocations, watcher (dedupe, decode, timeout), scheduler (deps, same-signer ordering, skip propagation), checks, runner (with SimChain), report (markdown snapshot sections + links), claims (message layout, signature verifies with `Keypair.verify`), onboarder (against SimChain), deployment parser (guard cases), secrets, RpcChain (against a scripted `RpcServerLike` fake: TRY_AGAIN_LATER retry, FAILED mapping, event mapping), provisioning pure parts (config fill, manifest parse, env render), CLI arg parsing.
-- **End-to-end offline**: `test/e2e/sim-playbooks.test.ts` runs all three playbooks through `runDrill` on `SimChain` and expects PASS with the documented contention in `lost-key`; plus a negative case (a playbook whose control uses an operator without the role, or a `within: 1` bound that cannot be met) expecting FAIL.
+- **Unit** (vitest, offline): errors, scval round-trips, `definePlaybook` validation + a misspelled-actor type test (a vitest test compiles the fixture `test/fixtures/misspelled-actor.ts`, excluded from `tsconfig.json`, with the TypeScript compiler API and expects exactly one TS2322 diagnostic, plus a correctly spelled control fixture `test/fixtures/valid-playbook.ts` with zero), `RwaModel` (every rule in §3.2 incl. order of checks), `SimChain` (ledger timing, per-signer queue, events), invocations, watcher (dedupe, decode, timeout), scheduler (deps, same-signer ordering, skip propagation), checks, runner (with SimChain), report (markdown snapshot sections + links), claims (message layout, signature verifies with `Keypair.verify`), onboarder (against SimChain), deployment parser (guard cases), secrets, RpcChain (against a scripted `RpcServerLike` fake: TRY_AGAIN_LATER retry, FAILED mapping, event mapping), provisioning pure parts (config fill, manifest parse, env render), CLI arg parsing.
+- **End-to-end offline**: `test/e2e/sim-playbooks.test.ts` runs all three playbooks through `runDrill` on `SimChain` (`ledgerMs: 100`) with the real `WizardDevClaimsOnboarder` and expects PASS.
+  - It asserts that `lost-key` reports a freezer contention covering `freeze-holder` and `freeze-mule`. It does **not** assert that the other playbooks have none: `stolen-tokens` legitimately has a partial-freezer contention.
+  - Negative cases expect FAIL with a specific `failures` entry: a copy of `stolen-tokens` with `lock-returned.within = 1`, which cannot be met; and a copy with a wrong `balance` expectation.
 - **Live (human-gated)**: Day-1 spike; live `provision`; live `run all --report-dir reports/evidence` expecting `3/3 playbooks PASS`. These produce the committed evidence.
-- Gates: `npx vitest run <file>` per task; `npx tsc --noEmit` on type tasks; the README conformance check.
+- Gates: `npx vitest run <file…>` on every code task (works in bash and PowerShell alike); a whole-repo `npx tsc --noEmit` runs inside the final verification task's test; the README task uses the readme-schemas conformance check.
 
 ## 16. Security and safety
 - Testnet only, enforced in `parseDeployment` and in `RpcChain` (constructor rejects a passphrase other than `TESTNET_PASSPHRASE`).
