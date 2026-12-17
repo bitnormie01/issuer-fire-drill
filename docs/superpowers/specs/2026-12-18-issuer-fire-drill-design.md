@@ -963,21 +963,24 @@ one-task plan fix before the provisioning tasks run.
 ## 12. CLI
 `src/cli.ts` → `main(argv)` → `src/cli/args.ts` `parseCli(argv)` → `src/cli/commands.ts`.
 - `fire-drill list` — prints `<id>  <title>` per playbook.
-- `fire-drill run <id|all> [--simulate] [--deployment <path>] [--report-dir <dir>] [--poll-ms <n>]`
-  — testnet: loads `.env.drill`, the deployment file (default `drill.deployment.json`), signers, claim
+- `fire-drill run <id|all> [--simulate] [--deployment <path>] [--env <path>] [--report-dir <dir>] [--poll-ms <n>]`
+  — testnet: loads the env file (default `.env.drill`), the deployment file (default `drill.deployment.json`), signers, claim
   secret; builds `RpcChain`; runs playbooks sequentially. `--simulate`: `createSimEnvironment()` and
   `SimChain`. Reports: with `--report-dir` → stable names `<dir>/<id>.md|.json`; default
   `reports/runs/<YYYYMMDD-HHmmss>-<id>.md|.json`. Prints per playbook `PASS|FAIL <id> (contain <n>
   ledgers / <s> s)` and finally `<passed>/<total> playbooks PASS`.
-- `fire-drill provision [--deployment <path>] [--work-dir <dir>] [--force]` — §9.
-- `fire-drill demo [--simulate]` — testnet: provision when the deployment file is missing, then `run all`; simulate: `run all --simulate`.
+- `fire-drill provision [--deployment <path>] [--env <path>] [--work-dir <dir>] [--force]` — §9 (defaults `drill.deployment.json`, `.env.drill`, `.drill`).
+- `fire-drill demo [--simulate]`.
+  - Testnet: uses its own git-ignored pair `.drill/demo.deployment.json` + `.drill/demo.env`. It provisions when that deployment file is missing, then runs `run all` against it.
+  - A judge who clones the repo therefore gets a fresh deployment with keys they hold. The committed `drill.deployment.json` is the maintainers' evidence deployment, whose keys are not in the repo.
+  - Simulate: `run all --simulate`.
 - Exit codes: `0` all PASS; `1` any FAIL; `2` usage, config, guard or environment error (message on stderr).
 - npm scripts: `"fire-drill": "tsx src/cli.ts"`, `"demo": "tsx src/cli.ts demo"`, `"demo:sim": "tsx src/cli.ts demo --simulate"`, `"test": "vitest run"`, `"typecheck": "tsc --noEmit"`.
 
 ## 13. Report format
 Markdown (`renderMarkdown`), sections in this order:
 1. `# Fire drill: <title>` then a line `Verdict: **PASS**|**FAIL** · Mode: testnet|SIMULATED · <startedAt>`; simulated mode adds a blockquote banner `SIMULATED — in-memory model of the OZ RWA token, not on-chain. No transaction below exists on any network.`
-2. `## Scenario` — narrative, actors table (`name | label | address` with account links on testnet).
+2. `## Scenario` — narrative, actors table (`actor | address`, with account links on testnet; `DrillResult` carries no actor labels).
 3. `## Timing` — table: time to detect (ledgers), time to contain (ledgers / seconds), time to restore.
 4. `## Controls` — table per step: `step | control | role | signer | within | landed (+ledgers) | tx | result`.
 5. `## Containment checks` — table: `phase | check | observed | ledger | result`.
