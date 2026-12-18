@@ -1,0 +1,284 @@
+import { randomBytes } from 'node:crypto';
+import { setTimeout as sleep } from 'node:timers/promises';
+import {
+  Account,
+  Address,
+  BASE_FEE,
+  Contract,
+  Operation,
+  TransactionBuilder,
+  rpc,
+  scValToNative,
+  type Keypair,
+  type Transaction,
+  type xdr,
+} from '@stellar/stellar-sdk';
+import {
+  TxFailedError,
+  type ChainEvent,
+  type ChainPort,
+  type DeployResult,
+  type EventPage,
+  type EventQuery,
+  type InvokeSpec,
+  type SimResult,
+  type TxReceipt,
+} from '../core/chain-port.js';
+import { parseContractErrorCode } from '../core/errors.js';
+import { scToAddress } from '../core/scval.js';
+import { TESTNET_PASSPHRASE } from '../core/types.js';
+
+// The subset of @stellar/stellar-sdk 17.4.0 rpc.Server that RpcChain uses; tests pass a scripted fake.
+export interface RpcServerLike {
+  getAccount(address: string): Promise<Account>;
+  prepareTransaction(tx: Transaction): Promise<Transaction>;
+  simulateTransaction(tx: Transaction): Promise<rpc.Api.SimulateTransactionResponse>;
+  sendTransaction(tx: Transaction): Promise<rpc.Api.SendTransactionResponse>;
+  getTransaction(hash: string): Promise<rpc.Api.GetTransactionResponse>;
+  getEvents(request: rpc.Api.GetEventsRequest): Promise<rpc.Api.GetEventsResponse>;
+  getLatestLedger(): Promise<rpc.Api.GetLatestLedgerResponse>;
+  fundAddress(address: string): Promise<rpc.Api.GetSuccessfulTransactionResponse>;
+}
+
+const EVENTS_PAGE_LIMIT = 200;
+const SIMULATION_TIMEOUT_SECONDS = 60;
+const FUND_ATTEMPTS = 3;
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function toChainEvent(event: rpc.Api.EventResponse, fallbackContractId: string): ChainEvent {
+  return {
+    id: event.id,
+    ledger: event.ledger,
+    ledgerClosedAt: event.ledgerClosedAt,
+    txHash: event.txHash,
+    contractId: event.contractId?.contractId() ?? fallbackContractId,
+    topic: event.topic,
+    value: event.value,
+  };
+}
+
+// ChainPort for Stellar testnet over Soroban RPC (spec §5.2, §14). Every transaction from one signer waits for
+// that signer's previous transaction to land or fail: Stellar Core accepts one pending transaction per account.
+export class RpcChain implements ChainPort {
+  readonly mode = 'testnet' as const;
+  private readonly server: RpcServerLike;
+  private readonly networkPassphrase: string;
+  private readonly pollIntervalMs: number;
+  private readonly txTimeoutMs: number;
+  private readonly signerTails = new Map<string, Promise<void>>();
+
+  constructor(options: {
+    rpcUrl: string;
+    networkPassphrase: string;
+    server?: RpcServerLike;
+    pollIntervalMs?: number;
+    txTimeoutMs?: number;
+  }) {
+    if (options.networkPassphrase !== TESTNET_PASSPHRASE) {
+      throw new Error('refusing non-testnet network: RpcChain only signs for the Stellar testnet passphrase');
+    }
+    this.networkPassphrase = options.networkPassphrase;
+    this.server = options.server ?? new rpc.Server(options.rpcUrl);
+    this.pollIntervalMs = options.pollIntervalMs ?? 1000;
+    this.txTimeoutMs = options.txTimeoutMs ?? 60_000;
+  }
+
+  async latestLedger(): Promise<number> {
+    return (await this.server.getLatestLedger()).sequence;
+  }
+
+  // Friendbot rate-limits bursts, so funding retries with a growing pause.
+  async fund(address: string): Promise<void> {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        await this.server.fundAddress(address);
+        return;
+      } catch (error) {
+        if (attempt >= FUND_ATTEMPTS) {
+          throw new Error(`friendbot could not fund ${address}: ${messageOf(error)}`);
+        }
+        await sleep(this.pollIntervalMs * attempt);
+      }
+    }
+  }
+
+  invoke(signer: Keypair, spec: InvokeSpec): Promise<TxReceipt> {
+    const operation = new Contract(spec.contractId).call(spec.method, ...spec.args);
+    return this.serialize(signer.publicKey(), () => this.submit(signer, operation));
+  }
+
+  async simulate(sourceAddress: string, spec: InvokeSpec): Promise<SimResult> {
+    const operation = new Contract(spec.contractId).call(spec.method, ...spec.args);
+    const sim = await this.server.simulateTransaction(
+      this.build(new Account(sourceAddress, '0'), operation, SIMULATION_TIMEOUT_SECONDS),
+    );
+    if (rpc.Api.isSimulationError(sim)) {
+      return {
+        ok: false,
+        errorCode: parseContractErrorCode(sim.error),
+        message: sim.error,
+        latestLedger: sim.latestLedger,
+      };
+    }
+    return { ok: true, returnValue: sim.result?.retval ?? null, latestLedger: sim.latestLedger };
+  }
+
+  async getEvents(query: EventQuery): Promise<EventPage> {
+    const filter: rpc.Api.EventFilter = { type: 'contract', contractIds: [query.contractId] };
+    if (query.topics.length > 0) {
+      filter.topics = query.topics.map((topic) => [...topic]);
+    }
+    const filters = [filter];
+    const events: ChainEvent[] = [];
+    let page = await this.server.getEvents({ startLedger: query.startLedger, filters, limit: EVENTS_PAGE_LIMIT });
+    for (;;) {
+      for (const event of page.events) {
+        events.push(toChainEvent(event, query.contractId));
+      }
+      if (page.events.length < EVENTS_PAGE_LIMIT) {
+        return { events, latestLedger: page.latestLedger };
+      }
+      page = await this.server.getEvents({ cursor: page.cursor, filters, limit: EVENTS_PAGE_LIMIT });
+    }
+  }
+
+  async uploadWasm(signer: Keypair, wasm: Uint8Array): Promise<string> {
+    const operation = Operation.uploadContractWasm({ wasm });
+    const receipt = await this.serialize(signer.publicKey(), () => this.submit(signer, operation));
+    const value = receipt.returnValue;
+    const hash: unknown = value !== null && value.type === 'scvBytes' ? scValToNative(value) : null;
+    if (!(hash instanceof Uint8Array)) {
+      throw new TxFailedError('wasm upload returned no wasm hash', null, receipt.hash, receipt.ledger);
+    }
+    return Buffer.from(hash).toString('hex');
+  }
+
+  async deployContract(
+    signer: Keypair,
+    wasmHashHex: string,
+    constructorArgs: readonly xdr.ScVal[],
+  ): Promise<DeployResult> {
+    const operation = Operation.createCustomContract({
+      address: new Address(signer.publicKey()),
+      wasmHash: Buffer.from(wasmHashHex, 'hex'),
+      constructorArgs: [...constructorArgs],
+      salt: randomBytes(32),
+    });
+    const receipt = await this.serialize(signer.publicKey(), () => this.submit(signer, operation));
+    if (receipt.returnValue === null) {
+      throw new TxFailedError('contract deploy returned no contract address', null, receipt.hash, receipt.ledger);
+    }
+    return { contractId: scToAddress(receipt.returnValue), receipt };
+  }
+
+  private serialize<T>(source: string, task: () => Promise<T>): Promise<T> {
+    const previous = this.signerTails.get(source) ?? Promise.resolve();
+    const run = previous.then(task);
+    this.signerTails.set(
+      source,
+      run.then(
+        () => undefined,
+        () => undefined,
+      ),
+    );
+    return run;
+  }
+
+  private build(account: Account, operation: xdr.Operation, timeoutSeconds: number): Transaction {
+    return new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: this.networkPassphrase })
+      .addOperation(operation)
+      .setTimeout(timeoutSeconds)
+      .build();
+  }
+
+  // Simulate (prepareTransaction), sign, send; rebuild with a fresh sequence on TRY_AGAIN_LATER or txBadSeq.
+  private async submit(signer: Keypair, operation: xdr.Operation): Promise<TxReceipt> {
+    const source = signer.publicKey();
+    const deadline = Date.now() + this.txTimeoutMs;
+    for (;;) {
+      let account: Account;
+      try {
+        account = await this.server.getAccount(source);
+      } catch (error) {
+        throw new TxFailedError(`cannot load account ${source}: ${messageOf(error)}`, null, null, null);
+      }
+      // The transaction expires when this call gives up, so a timed-out transaction can never land later.
+      const timeoutSeconds = Math.max(1, Math.ceil((deadline - Date.now()) / 1000));
+      let prepared: Transaction;
+      try {
+        prepared = await this.server.prepareTransaction(this.build(account, operation, timeoutSeconds));
+      } catch (error) {
+        const message = messageOf(error);
+        throw new TxFailedError(message, parseContractErrorCode(message), null, null);
+      }
+      prepared.sign(signer);
+      const hash = Buffer.from(prepared.hash()).toString('hex');
+      let sent: rpc.Api.SendTransactionResponse;
+      try {
+        sent = await this.server.sendTransaction(prepared);
+      } catch {
+        // The request may have reached the network: wait for this exact hash rather than submit a second
+        // transaction, so a control can never execute twice.
+        return this.awaitResult(source, operation, hash, deadline);
+      }
+      if (sent.status === 'PENDING' || sent.status === 'DUPLICATE') {
+        return this.awaitResult(source, operation, hash, deadline);
+      }
+      const resultType = sent.errorResult?.result.type ?? null;
+      if (sent.status !== 'TRY_AGAIN_LATER' && resultType !== 'txBadSeq') {
+        throw new TxFailedError(`transaction rejected: ${resultType ?? sent.status}`, null, hash, null);
+      }
+      if (Date.now() >= deadline) {
+        throw new TxFailedError(`timed out submitting transaction (${resultType ?? sent.status})`, null, hash, null);
+      }
+      await sleep(this.pollIntervalMs);
+    }
+  }
+
+  private async awaitResult(
+    source: string,
+    operation: xdr.Operation,
+    hash: string,
+    deadline: number,
+  ): Promise<TxReceipt> {
+    for (;;) {
+      await sleep(this.pollIntervalMs);
+      let response: rpc.Api.GetTransactionResponse | null;
+      try {
+        response = await this.server.getTransaction(hash);
+      } catch {
+        response = null;
+      }
+      if (response !== null && response.status === rpc.Api.GetTransactionStatus.SUCCESS) {
+        return { hash, ledger: response.ledger, closedAt: response.createdAt, returnValue: response.returnValue ?? null };
+      }
+      if (response !== null && response.status === rpc.Api.GetTransactionStatus.FAILED) {
+        throw await this.failure(source, operation, hash, response.ledger);
+      }
+      if (Date.now() >= deadline) {
+        throw new TxFailedError(`timed out waiting for transaction ${hash}`, null, hash, null);
+      }
+    }
+  }
+
+  // A FAILED transaction carries no readable contract error, so re-simulate the same operation to recover it.
+  private async failure(source: string, operation: xdr.Operation, hash: string, ledger: number): Promise<TxFailedError> {
+    let detail = 'no contract error reported';
+    let code: number | null = null;
+    try {
+      const sim = await this.server.simulateTransaction(
+        this.build(new Account(source, '0'), operation, SIMULATION_TIMEOUT_SECONDS),
+      );
+      if (rpc.Api.isSimulationError(sim)) {
+        detail = sim.error;
+        code = parseContractErrorCode(sim.error);
+      }
+    } catch (error) {
+      detail = `re-simulation failed: ${messageOf(error)}`;
+    }
+    return new TxFailedError(`transaction ${hash} failed in ledger ${ledger}: ${detail}`, code, hash, ledger);
+  }
+}
