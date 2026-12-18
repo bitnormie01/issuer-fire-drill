@@ -1,0 +1,6 @@
+node_modules/
+.env.drill
+.drill/
+reports/runs/
+*.log
+.helpers/
