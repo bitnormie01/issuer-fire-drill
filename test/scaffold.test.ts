@@ -39,9 +39,9 @@ describe('package scaffold', () => {
 
   it('declares the npm scripts', () => {
     expect(pkg.scripts).toEqual({
-      'fire-drill': 'tsx src/cli.ts',
-      demo: 'tsx src/cli.ts demo',
-      'demo:sim': 'tsx src/cli.ts demo --simulate',
+      'fire-drill': 'node --import tsx src/cli.ts',
+      demo: 'node --import tsx src/cli.ts demo',
+      'demo:sim': 'node --import tsx src/cli.ts demo --simulate',
       test: 'vitest run',
       typecheck: 'tsc --noEmit',
     });
