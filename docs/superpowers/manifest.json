@@ -1119,7 +1119,7 @@
       ],
       "requires": [],
       "gate": {
-        "run": "$want = @('# Issuer Fire Drill','## Demo','## What it does','## Quickstart','## Built at Stellar Hacks: Full Orbit','## Install','## Usage','## Commands / API reference','## How it works','## How to run','## Roadmap','## License'); $stamp = '<!-- readme-schema: R3-cli-tool v1 + event-overlay -->'; $lines = Get-Content README.md -Encoding UTF8; $inFence = $false; $got = foreach ($l in $lines) { if ($l -match '^\\x60\\x60\\x60') { $inFence = -not $inFence } elseif (-not $inFence -and $l -cmatch '^#{1,2} ') { $l } }; $ok = ($got.Count -eq $want.Count); if ($ok) { for ($i = 0; $i -lt $want.Count; $i++) { if ($got[$i] -cne $want[$i]) { $ok = $false } } }; if ($ok -and ($lines[0] -ceq $stamp)) { 'PASS' } else { 'FAIL' }",
+        "run": "node -e \"const want=['# Issuer Fire Drill','## Demo','## What it does','## Quickstart','## Built at Stellar Hacks: Full Orbit','## Install','## Usage','## Commands / API reference','## How it works','## How to run','## Roadmap','## License'];let ok=false;try{const lines=require('node:fs').readFileSync('README.md','utf8').replace(/^\\uFEFF/,'').split(/\\r\\n|[\\r\\n]/);let inFence=false;const got=[];for(const line of lines){if(/^\\x60{3}/.test(line))inFence=!inFence;else if(!inFence&&/^#{1,2} /.test(line))got.push(line)}ok=lines[0]==='<!-- readme-schema: R3-cli-tool v1 + event-overlay -->'&&got.length===want.length&&got.every((line,i)=>line===want[i]);}catch{}console.log(ok?'PASS':'FAIL');process.exitCode=ok?0:1\"",
         "expect": "PASS"
       },
       "commit": "docs: judge-facing README with run instructions",
