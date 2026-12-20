@@ -1004,7 +1004,10 @@
       "effort": "medium",
       "files": {
         "create": [],
-        "modify": [],
+        "modify": [
+          "package.json",
+          "test/scaffold.test.ts"
+        ],
         "test": [
           "test/e2e/offline-suite.test.ts"
         ]

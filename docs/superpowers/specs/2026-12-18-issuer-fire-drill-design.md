@@ -69,7 +69,7 @@ drill's own token).
 | D13 | Report links | stellar.expert testnet links, never RPC (RPC retention is 120,960 ledgers ≈ 7 days, measured 2026-12-18 — gone before judging ends). | architect |
 | D14 | Secrets | The git-ignored env file is the durable key copy. Only admin and manager are staged briefly in owner-private CLI identity files (§9); the Wizard receives **alias names**, never raw signers. Deployment stores env-var names. | architect (conventions §Safety, Rules §4) |
 | D15 | Runtime + deps | Node ≥ 22.13 (Wizard CLI engine), ESM, TypeScript 5.9.3 strict, `@stellar/stellar-sdk` 17.4.0 (event baseline), `tsx` 4.23.16, `vitest` 5.1.2, `@types/node` 22.20.8. CLI parsing via `node:util` `parseArgs`; env loading via `process.loadEnvFile`. No other runtime deps. vitest 4.1.12 was rejected: on npm 10.9.4 a single `npm install` of this set fails with `Cannot read properties of null (reading 'edgesOut')` (its optional peer resolves to `@vitest/browser-playwright@5.1.2`); the set above installed and ran cleanly on 2026-12-18. | architect (verified locally) |
-| D16 | CLI invocation | Run through npm scripts with `tsx` (no build step): `npm run fire-drill -- <cmd>`, `npm run demo`, `npm run demo:sim`. | architect (one-command demo rule) |
+| D16 | CLI invocation | Run through npm scripts with the `tsx` Node loader (`node --import tsx`, no build step or launcher control socket): `npm run fire-drill -- <cmd>`, `npm run demo`, `npm run demo:sim`. | architect (one-command demo rule) |
 | D17 | README schema | `R3-cli-tool v1 + event-overlay`, overlay heading `## How to run`. | architect (readme-schemas decision table; event mandates "How to run") |
 | D18 | Day-1 dependency | A human-gated spike task, first in the testnet plan, runs the Wizard pipeline by hand and records the facts the provisioning code assumes (§11). | brief Feasibility notes |
 | D19 | Onboarding owner | Each actor deploys its own identity contract (owner = the actor) and signs its own `add_claim`; only the IRS registration is signed by Manager. Keeps the Manager key's queue short and mirrors a holder owning their identity. | architect (spec review) |
@@ -971,7 +971,7 @@ list under `target/wasm32v1-none/release/`), `deployment-manifest.json keys:`, `
   - A judge who clones the repo therefore gets a fresh deployment with keys they hold. The committed `drill.deployment.json` is the maintainers' evidence deployment, whose keys are not in the repo.
   - Simulate: `run all --simulate`.
 - Exit codes: `0` all PASS; `1` any FAIL; `2` usage, config, guard or environment error (message on stderr).
-- npm scripts: `"fire-drill": "tsx src/cli.ts"`, `"demo": "tsx src/cli.ts demo"`, `"demo:sim": "tsx src/cli.ts demo --simulate"`, `"test": "vitest run"`, `"typecheck": "tsc --noEmit"`.
+- npm scripts: `"fire-drill": "node --import tsx src/cli.ts"`, `"demo": "node --import tsx src/cli.ts demo"`, `"demo:sim": "node --import tsx src/cli.ts demo --simulate"`, `"test": "vitest run"`, `"typecheck": "tsc --noEmit"`.
 
 ## 13. Report format
 Markdown (`renderMarkdown`), sections in this order:
