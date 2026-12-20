@@ -901,6 +901,44 @@
       "status": "pending"
     },
     {
+      "id": "testnet:8.1",
+      "subsystem": "testnet",
+      "title": "Wait for CTI trust before allowing the claim signing key",
+      "plan": "docs/superpowers/plans/2026-12-18-testnet.md",
+      "depends_on": [
+        "testnet:8",
+        "engine:2",
+        "engine:4",
+        "drills:1"
+      ],
+      "effort": "medium",
+      "model_tier": "top",
+      "files": {
+        "create": [],
+        "modify": [
+          "src/provision/identity-setup.ts"
+        ],
+        "test": [
+          "test/provision/identity-order.test.ts"
+        ]
+      },
+      "provides": [],
+      "requires": [
+        "src/provision/identity-setup.ts: ClaimIssuerSetup, setupClaimIssuer",
+        "src/core/chain-port.ts: InvokeSpec, TxReceipt, SimResult, ChainEvent, EventQuery, EventPage, DeployResult, ChainPort, TxFailedError",
+        "src/core/scval.ts: addressVal, i128Val, u32Val, boolVal, symbolVal, bytesVal, stringVal, u32VecVal, countryProfilesVal, topicFilterSegment, scToBigInt, scToBool, scToAddress, scToSymbol",
+        "src/identity/claims.ts: claimSigningPublicKeyHex, buildClaimMessage, signClaim"
+      ],
+      "gate": {
+        "run": "npx vitest run test/provision/identity-order.test.ts test/provision/provision.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "fix(provision): await CTI trust before allowing claim keys",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
       "id": "testnet:9",
       "subsystem": "testnet",
       "title": "CLI argument parsing",
@@ -1031,7 +1069,8 @@
       "depends_on": [
         "testnet:2",
         "testnet:10",
-        "testnet:1"
+        "testnet:1",
+        "testnet:8.1"
       ],
       "effort": "medium",
       "model_tier": "top",
