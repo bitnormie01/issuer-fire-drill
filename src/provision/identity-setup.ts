@@ -32,25 +32,21 @@ export async function setupClaimIssuer(input: {
   const deployed = await chain.deployContract(admin, claimIssuerWasmHash, [addressVal(admin.publicKey())]);
   const claimIssuer = deployed.contractId;
 
-  // 3 and 4 use different signers, so they run concurrently.
-  const trusted = chain.invoke(manager, {
+  // CTI trust must be confirmed: allow_key reads the trusted issuer/topics in the registry.
+  const trustReceipt = await chain.invoke(manager, {
     contractId: ctiId,
     method: 'add_trusted_issuer',
     args: [addressVal(claimIssuer), u32VecVal(input.claimTopics), addressVal(manager.publicKey())],
   });
-  const allowed = (async (): Promise<TxReceipt[]> => {
-    const receipts: TxReceipt[] = [];
-    for (const topic of input.claimTopics) {
-      receipts.push(
-        await chain.invoke(admin, {
-          contractId: claimIssuer,
-          method: 'allow_key',
-          args: [bytesVal(publicKey), addressVal(ctiId), u32Val(topic)],
-        }),
-      );
-    }
-    return receipts;
-  })();
-  const [trustReceipt, allowReceipts] = await Promise.all([trusted, allowed]);
+  const allowReceipts: TxReceipt[] = [];
+  for (const topic of input.claimTopics) {
+    allowReceipts.push(
+      await chain.invoke(admin, {
+        contractId: claimIssuer,
+        method: 'allow_key',
+        args: [bytesVal(publicKey), addressVal(ctiId), u32Val(topic)],
+      }),
+    );
+  }
   return { claimIssuer, identityWasmHash, receipts: [deployed.receipt, trustReceipt, ...allowReceipts] };
 }
