@@ -865,6 +865,7 @@
       "files": {
         "create": [
           "src/provision/identity-setup.ts",
+          "src/provision/process-boundary.ts",
           "src/provision/provision.ts"
         ],
         "modify": [],

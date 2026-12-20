@@ -67,7 +67,7 @@ drill's own token).
 | D11 | Claim signing | Re-implemented in TypeScript, byte-for-byte the Wizard's `sign-claim` tool format (§6.4), so drill runs need no Rust. | architect |
 | D12 | Offline mode | `--simulate` runs the same engine against `SimChain` (in-memory RWA model). Labelled SIMULATED everywhere. | architect (Working product + Code quality; judges without testnet) |
 | D13 | Report links | stellar.expert testnet links, never RPC (RPC retention is 120,960 ledgers ≈ 7 days, measured 2026-12-18 — gone before judging ends). | architect |
-| D14 | Secrets | Generated role keys live only in git-ignored `.env.drill`; the deployment file stores env-var **names**. Keys pass to child processes via env, never argv. | architect (conventions §Safety, Rules §4) |
+| D14 | Secrets | The git-ignored env file is the durable key copy. Only admin and manager are staged briefly in owner-private CLI identity files (§9); the Wizard receives **alias names**, never raw signers. Deployment stores env-var names. | architect (conventions §Safety, Rules §4) |
 | D15 | Runtime + deps | Node ≥ 22.13 (Wizard CLI engine), ESM, TypeScript 5.9.3 strict, `@stellar/stellar-sdk` 17.4.0 (event baseline), `tsx` 4.23.16, `vitest` 5.1.2, `@types/node` 22.20.8. CLI parsing via `node:util` `parseArgs`; env loading via `process.loadEnvFile`. No other runtime deps. vitest 4.1.12 was rejected: on npm 10.9.4 a single `npm install` of this set fails with `Cannot read properties of null (reading 'edgesOut')` (its optional peer resolves to `@vitest/browser-playwright@5.1.2`); the set above installed and ran cleanly on 2026-12-18. | architect (verified locally) |
 | D16 | CLI invocation | Run through npm scripts with `tsx` (no build step): `npm run fire-drill -- <cmd>`, `npm run demo`, `npm run demo:sim`. | architect (one-command demo rule) |
 | D17 | README schema | `R3-cli-tool v1 + event-overlay`, overlay heading `## How to run`. | architect (readme-schemas decision table; event mandates "How to run") |
@@ -75,6 +75,7 @@ drill's own token).
 | D19 | Onboarding owner | Each actor deploys its own identity contract (owner = the actor) and signs its own `add_claim`; only the IRS registration is signed by Manager. Keeps the Manager key's queue short and mirrors a holder owning their identity. | architect (spec review) |
 | D20 | Trusted issuers in the Wizard config | `trustedIssuers: []`; provisioning adds the drill's own claim issuer contract with `add_trusted_issuer`. Both variants pass `rwa-wizard validate` (checked 2026-12-18); the empty list avoids registering a non-contract issuer. | architect (verified locally) |
 | D21 | Which bash runs the Wizard scripts | `FIRE_DRILL_BASH` if set; on Windows `C:\Program Files\Git\bin\bash.exe` if it exists, else error with a fix hint; elsewhere `bash`. Plain `bash` from Node on Windows resolves to WSL's `bash.exe` (checked 2026-12-18), which runs in Linux without the Stellar CLI. | architect (verified locally) |
+| D22 | How are CLI paths and signers isolated? | Validate paths before any write, child launch or funding. Keep user paths out of the generator command, disable implicit shells and isolate the deploy aliases in a fresh Stellar config. | locked contract §§4, 6, 12; [Day-1 findings](../../spike/day1-wizard-findings.md); derived from the generated script |
 
 ## 3. Verified platform facts (checked 2026-12-18)
 
@@ -105,7 +106,7 @@ Everything below was read from source or measured live; plans paste these, never
     - It passes the role addresses to the token constructor (`--minter '["G…"]' --freezer … --partialfr … --forcedtra … --recovery … --pauser …`).
     - Post-deploy, it signs as `$MANAGER_SOURCE_ACCOUNT` to `bind_token` on compliance and IRS and to `add_claim_topic --claim_topic 1`. It adds no trusted issuer when the list is empty.
     - It finally writes `deployment-manifest.json` with exactly the keys shown above.
-  - The script redacts `S…` values in its output (`display_identity`), so secret keys passed through env are an intended input. The Day-1 spike confirms that `stellar keys address S…` resolves (§11).
+  - Redacting the script’s output does not protect arguments passed to nested Stellar CLI processes. Only aliases are permitted as signer inputs. The Day-1 spike confirmed alias resolution (§11).
 - Generated claim issuer: `is_claim_valid` requires scheme 101, a key allowed for the topic, `valid_until` not passed, and a signature over the §3.3 message. `allow_key`'s `registry` argument is the CTI address. The generated identity contract has `add_claim` as `#[only_owner]`.
 
 ### 3.2 Token API at the pinned commit (all `operator`/`caller` args must hold the role; they `require_auth`)
@@ -230,7 +231,7 @@ src/playbooks/stolen-tokens.ts  src/playbooks/lost-key.ts  src/playbooks/emergen
 src/config/deployment.ts  src/config/secrets.ts
 src/chain/rpc-chain.ts
 src/provision/keys.ts  src/provision/wizard-config.ts  src/provision/wizard-paths.ts
-src/provision/wizard-manifest.ts  src/provision/process.ts  src/provision/identity-setup.ts  src/provision/provision.ts
+src/provision/wizard-manifest.ts  src/provision/process.ts  src/provision/process-boundary.ts  src/provision/identity-setup.ts  src/provision/provision.ts
 src/cli/args.ts  src/cli/commands.ts  src/cli.ts
 test/**  (mirrors src/, plus test/e2e/sim-playbooks.test.ts)
 docs/spike/day1-wizard-findings.md          # written by the human-gated spike
@@ -893,6 +894,7 @@ Narrative: an integration holding a holder's key drains 900 tokens to an exploit
   - Returns a `Deployment` with `network: 'simulated'`, `rpcUrl: 'sim://local'`, `networkPassphrase: TESTNET_PASSPHRASE`, `source.kind: 'simulated'`, and secret env names `SIM_<ROLE>` (never read).
 
 ## 9. Provisioning (`fire-drill provision`) — testnet
+0. **Preflight:** Validate output/work paths as distinct safe destinations inside the checkout (no traversal, symlink components, repository internals or collisions with Wizard artifacts), resolve bash and the generator launcher before creating any keys, writing outputs, or funding. A work directory name can contain spaces or shell punctuation; it is used as a filesystem path, not command text. Create an empty disposable config in the OS temporary directory, outside the generated tree. Establish owner-only access (0700 on POSIX; remove inherited ACLs and grant only the current user on Windows); on failure stop before keys or funding. Remove the disposable directory on every return or error, including setup failure. A terminated process can leave private files; remove the orphaned directory before reusing the machine.
 1. **Keys** (`provision/keys.ts`): `generateProvisionKeys()` → one `Keypair.random()` per `RoleName` plus a 32-byte random claim-signing seed (hex). `renderEnvFile()` writes `.env.drill` lines `NAME=value` using `ENV_NAMES`:
    `FIRE_DRILL_ADMIN_SECRET, FIRE_DRILL_MANAGER_SECRET, FIRE_DRILL_MINTER_SECRET, FIRE_DRILL_FREEZER_SECRET, FIRE_DRILL_PARTIAL_FREEZER_SECRET, FIRE_DRILL_FORCED_TRANSFER_SECRET, FIRE_DRILL_RECOVERY_SECRET, FIRE_DRILL_PAUSER_SECRET, FIRE_DRILL_CLAIM_SIGNING_SECRET_HEX`. File mode 0o600 where supported. Refuses to overwrite an existing `.env.drill` unless `--force`.
 2. **Fund** every role address via friendbot (`chain.fund`).
@@ -927,12 +929,10 @@ Narrative: an integration holding a holder's key drains 900 tokens to an exploit
      "deployment": { "target": { "kind": "preset", "ecosystem": "stellar", "networkId": "stellar-testnet" } }
    }
    ```
-4. **Generate**: `npx --yes @openzeppelin/rwa-wizard-cli@0.2.0 generate -c .drill/wizard-config.json -o .drill/wizard --include-identity-support`.
-5. **Build**: `<bash> scripts/build.sh` (cwd `.drill/wizard`). **Deploy**: `<bash> scripts/deploy.sh` (cwd `.drill/wizard`, env `SOURCE_ACCOUNT=ADMIN_SOURCE_ACCOUNT=<admin secret>`, `MANAGER_SOURCE_ACCOUNT=<manager secret>`). Secrets only in the child env.
-   - `<bash>` comes from `provision/process.ts` `resolveBash(env, platform, exists)` per D21.
-   - The same module's `runProcess(command, args, { cwd, env, log })` spawns with `shell: process.platform === 'win32'` only for `npx` (Node refuses to spawn `.cmd` files without a shell). It streams stdout and stderr lines to `log` and resolves `{ code, stdout, stderr }`.
-   - On Windows the npx command is `npx.cmd`.
-   - Arguments never contain secrets, and the paths passed are relative to the repo root, so they contain no spaces.
+4. **Generate**: run the pinned Wizard via npm: `--yes @openzeppelin/rwa-wizard-cli@0.2.0 generate -c wizard-config.json -o wizard --include-identity-support`, with the resolved work directory as child cwd. No shell interprets the arguments. On Windows, start Node with npm’s bundled `node_modules/npm/bin/npx-cli.js` next to the running Node executable; fail preflight with a fix hint if unavailable. Elsewhere run `npx` directly.
+5. **Build**: `<bash> scripts/build.sh`, then **deploy**: `<bash> scripts/deploy.sh`, both with generated project cwd and no implicit shell. Bash is resolved per D21. Send only toolchain environment entries; do not forward ambient role keys, claim seeds, shell hooks, signer overrides or arbitrary RPC/network overrides.
+   - Before deploy, write exactly two exclusive (0600 on POSIX) files under the private config’s `identity/`, using v30.0.1’s [serialized secret form](https://github.com/stellar/stellar-cli/blob/v30.0.1/cmd/soroban-cli/src/config/secret.rs) and [locator](https://github.com/stellar/stellar-cli/blob/v30.0.1/cmd/soroban-cli/src/config/locator.rs). Deploy alone receives `STELLAR_CONFIG_HOME` pointing at that directory and `SOURCE_ACCOUNT=ADMIN_SOURCE_ACCOUNT=fire-drill-admin`, `MANAGER_SOURCE_ACCOUNT=fire-drill-manager`. The script resolves these aliases to the configured public role addresses before its first transaction. Remove the two identity files as soon as the deploy step exits, before claim-issuer setup.
+   - The normal path uses the CLI’s built-in `testnet` network and never copies the host’s network or identity files. **Cloud live-gate exception only:** if direct RPC connectivity fails, the gate operator may use a separately reviewed local tool shim to configure this private CLI home for the already verified loopback relay to the official testnet HTTPS endpoint. Independently verify the testnet passphrase before broadcast. Do not accept an arbitrary endpoint, move identities, or skip a gate.
 6. **Read** `.drill/wizard/deployment-manifest.json` (`provision/wizard-manifest.ts`), map `RWA_TOKEN_ADDRESS → token`, `IRS_ADDRESS → identityRegistryStorage`, `IDENTITY_VERIFIER_ADDRESS → identityVerifier`, `CTI_ADDRESS → claimTopicsAndIssuers`, `COMPLIANCE_ADDRESS → compliance`; verify `admin`/`manager` equal our keys.
 7. **Identity setup** (`provision/identity-setup.ts`): upload `rwa_claim_issuer_example.wasm` and `rwa_identity_example.wasm` (`wizard-paths.ts`); deploy the claim issuer with `owner = admin`; `add_trusted_issuer(claimIssuer, [1], manager)` signed by manager; `allow_key(claimSigningPublicKey, cti, 1)` signed by admin.
 8. **Write** `drill.deployment.json` (`serializeDeployment`) with `source.kind: 'provisioned'`, `wizardCliVersion: '0.2.0'`, `countryCode: 756`, `claimTopics: [1]`, role refs `{ address, secretEnv: ENV_NAMES[role] }`. Print the contract explorer links.
@@ -953,12 +953,8 @@ Run by the user or the gate-concierge on the build machine; records `docs/spike/
 with these exact field labels filled: `Stellar CLI version:`, `Rust target wasm32v1-none installed:`,
 `Wizard generate command:`, `Wizard validate result:`, `build.sh result:`, `Wasm files found:` (the full
 list under `target/wasm32v1-none/release/`), `deployment-manifest.json keys:`, `RWA_TOKEN_ADDRESS:`,
-`stellar keys address with a secret key:` (does `stellar keys address "$S"` print the matching G
-address — this is what `deploy.sh` relies on), `set_address_frozen tx:`, `pause tx:`,
-`unpause tx:`, `Deviations from spec §3:`. (`forced_transfer` while paused needs no live check: the generated `rwa-token` wraps it only in `#[only_role(operator, "forcedtra")]`, with no pause guard, and the pinned `forced_transfer` never reads `paused()`. Both were read from source on 2026-12-18.) It uses the
-template config with one fresh funded key for every role, and passes the admin and manager secrets to
-`deploy.sh` through env exactly as provisioning will. If a deviation contradicts §3.1/§9, the architect issues a
-one-task plan fix before the provisioning tasks run.
+`stellar keys address with a secret key:` (historical label; verify the alias-derived public address), `set_address_frozen tx:`, `pause tx:`,
+`unpause tx:`, `Deviations from spec §3:`. (`forced_transfer` while paused needs no live check: the generated `rwa-token` wraps it only in `#[only_role(operator, "forcedtra")]`, with no pause guard, and the pinned `forced_transfer` never reads `paused()`. Both were read from source on 2026-12-18.) The legacy evidence label is retained for compatibility. Never put a raw key in a probe or command. Use the disposable testnet role aliases; compare the public addresses from `stellar keys address <alias>` against the expected roles. The [Day-1 findings](../../spike/day1-wizard-findings.md) record the verified alias path and transport exception.
 
 ## 12. CLI
 `src/cli.ts` → `main(argv)` → `src/cli/args.ts` `parseCli(argv)` → `src/cli/commands.ts`.
@@ -1009,7 +1005,7 @@ JSON (`resultToJson`) is the `DrillResult` with bigints as decimal strings.
 
 ## 16. Security and safety
 - Testnet only, enforced in `parseDeployment` and in `RpcChain` (constructor rejects a passphrase other than `TESTNET_PASSPHRASE`).
-- Keys: generated locally, stored only in `.env.drill` (git-ignored), mode 0600; never logged; passed to `deploy.sh` via env.
+- Keys: generated locally; the durable git-ignored role env file is mode 0600 where supported. Admin and manager also use the scoped temporary store in §9. No raw key or claim seed is put in process arguments, child environment, logs, error output, deployment manifests or reports.
 - Fresh disposable actor wallets per run; nothing of value on any key.
 - `npx --yes @openzeppelin/rwa-wizard-cli@0.2.0` is pinned to an exact version.
 - Any task that sends a transaction to testnet, funds an account, or uses a secret is `human_gate: true`.
