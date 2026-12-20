@@ -1,0 +1,28 @@
+{
+  "token": {
+    "name": "Fire Drill Test Token",
+    "symbol": "FDT",
+    "decimals": 7,
+    "administrativeControls": { "burnable": false, "mintable": true, "pausable": true },
+    "documentManager": { "enabled": false }
+  },
+  "identityVerification": {
+    "claimTopics": [{ "id": 1, "name": "KYC" }],
+    "trustedIssuers": [],
+    "controls": { "addressFreezing": true, "partialTokenFreezing": true, "recovery": true, "forcedTransfers": true }
+  },
+  "compliance": { "modules": [] },
+  "accessControl": {
+    "ownership": { "type": "single-owner", "ownerAddress": "__ADMIN__" },
+    "roles": [
+      { "name": "Manager", "symbol": "manager", "addresses": ["__MANAGER__"] },
+      { "name": "Minter", "addresses": ["__MINTER__"] },
+      { "name": "Freezer", "addresses": ["__FREEZER__"] },
+      { "name": "Partial-Freezer", "addresses": ["__PARTIAL_FREEZER__"] },
+      { "name": "Forced-Transfer", "addresses": ["__FORCED_TRANSFER__"] },
+      { "name": "Recovery", "addresses": ["__RECOVERY__"] },
+      { "name": "Pauser", "addresses": ["__PAUSER__"] }
+    ]
+  },
+  "deployment": { "target": { "kind": "preset", "ecosystem": "stellar", "networkId": "stellar-testnet" } }
+}
