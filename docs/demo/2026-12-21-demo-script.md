@@ -9,7 +9,7 @@
 | Event | Stellar Hacks: Full Orbit |
 | Target length | 3:00 |
 | Resolution / fps | 1920×1080 @ 30 |
-| Voice | Local offline English: Kokoro af_heart if already usable offline; otherwise Flite slt. No network voice or voice cloning. |
+| Voice | Local offline English: Flite slt (approved fallback). No network voice or voice cloning. |
 | Music | off |
 | Wallet on camera | N/A — no wallet or new testnet operation; replay committed evidence only |
 | Upload target | GitHub Release `demo-video` in bitnormie01/issuer-fire-drill, as bitnormie01 via the verified Windows GitHub CLI; only after independent frame/audio QC and fresh identity check |
@@ -36,26 +36,26 @@ Allocation: Working product S2 (19) and S3 (35); Innovation S4 (29) and S5 (16);
 
 | # | item | how to verify | ✓ |
 |---|---|---|---|
-| 1 | App running — from the checkout, `npm run demo:sim`; after script approval start the loopback-only recording presenter with `node demo/serve.mjs` | `http://127.0.0.1:4173/` responds. The later scaffold serves only approved, capture-only views from ignored staging: `/workflow`, `/offline`, `/testnet/stolen-tokens`, `/playbook`, `/testnet/summary`, and `/engineering`. Capture the real command's stdout verbatim and confirm exit 0 and `3/3 playbooks PASS`. Show output as an explicitly labeled capture, not an interactive product UI. No live command, shared network bind, synthetic replay of CLI output, or serving the checkout. | |
-| 2 | Demo data — exact evidence at commit `7f87374c67392519d93531809a99f2a6db881cda` | Match curated Markdown excerpts to `reports/evidence/{stolen-tokens,lost-key,emergency-halt}.md` at that commit; confirm the matching JSON contains mode testnet, all three PASS, no failures, and each `timeToContain` reports 2 ledgers / 10 seconds. Compare original ledger labels, control rows and source hyperlinks. Use the original reports, not the Day-1 spike, for all shipping results. | |
-| 3 | Wallet state — N/A | Capture is read-only evidence plus a simulator. No extension, address entry, sign-in, burner funding or wallet action. | |
-| 4 | Browser hygiene — clean headless recorder; §0 viewport | Use a new empty browser context and local presenter only; no personal browser, storage state, session cookies or login. Do not open explorer or GitHub pages. | |
-| 5 | Desktop hygiene — N/A to headless desktop takeover | Record only the loopback presenter and cards. Use a neutral shell prompt or no prompt; no desktop, absolute paths, environment dumps, private account tabs, shell history, transfer setup, or hidden publisher information visible. | |
-| 6 | Capture toolchain — tollgate card | [Tollgate](../tollgate/2026-12-17-tollgate.md): verify the applicable local voice/playback path and recorder's Chromium/encoder after approval; row 20 is deferred, not green yet. No native/window/wallet capture needed. Stop if the approved headless path cannot be demonstrated. | |
-| 7 | Assets — title and outro text only | Title: “Issuer Fire Drill” / “Stellar Hacks: Full Orbit”. Outro: “Run the offline drill” / “npm run demo:sim” / “README → How to run”. No logo, music, repo QR, external download link, or claim of public availability before the separate visibility audit. | |
+| 1 | App running — from the checkout, `npm run demo:sim`; after script approval start the loopback-only recording presenter with `node demo/serve.mjs` | `http://127.0.0.1:4173/` responds. The later scaffold serves only approved, capture-only views from ignored staging: `/workflow`, `/offline`, `/testnet/stolen-tokens`, `/playbook`, `/testnet/summary`, and `/engineering`. Capture genuine CLI outcome lines verbatim; omit ancillary report paths from the visible excerpt and confirm exit 0 and `3/3 playbooks PASS`. Show output as an explicitly labeled capture, not an interactive product UI. No live command, shared network bind, synthetic replay of CLI output, or serving the checkout. | ✓ |
+| 2 | Demo data — exact evidence at commit `7f87374c67392519d93531809a99f2a6db881cda` | Match curated Markdown excerpts to `reports/evidence/{stolen-tokens,lost-key,emergency-halt}.md` at that commit; confirm the matching JSON contains mode testnet, all three PASS, no failures, and each `timeToContain` reports 2 ledgers / 10 seconds. Compare original ledger labels, control rows and source hyperlinks. Use the original reports, not the Day-1 spike, for all shipping results. | ✓ |
+| 3 | Wallet state — N/A | Capture is read-only evidence plus a simulator. No extension, address entry, sign-in, burner funding or wallet action. | ✓ |
+| 4 | Browser hygiene — clean headless recorder; §0 viewport | Use a new empty browser context and local presenter only; no personal browser, storage state, session cookies or login. Do not open explorer or GitHub pages. | ✓ |
+| 5 | Desktop hygiene — N/A to headless desktop takeover | Record only the loopback presenter and cards. Use a neutral shell prompt or no prompt; no desktop, absolute paths, environment dumps, private account tabs, shell history, transfer setup, or hidden publisher information visible. | ✓ |
+| 6 | Capture toolchain — tollgate card | [Tollgate](../tollgate/2026-12-17-tollgate.md): verify the applicable local voice/playback path and recorder's Chromium/encoder after approval; row 20 passed on cloud: Playwright 1.66.1, exact Google Chrome for Testing headless 161.0.8219.4, Playwright FFmpeg v1013, and a nonempty recording probe at the requested 1360×765 viewport (actual 1360×764). The default CDN returned 403; exact binaries came from official Google and Microsoft mirrors. Flite slt local WAV probe passed. No native/window/wallet capture needed. Stop if the approved headless path cannot be demonstrated. | ✓ |
+| 7 | Assets — title and outro text only | Title: “Issuer Fire Drill” / “Stellar Hacks: Full Orbit”. Outro: “Run the offline drill” / “npm run demo:sim” / “README → How to run”. No logo, music, repo QR, external download link, or claim of public availability before the separate visibility audit. | ✓ |
 
 ## 3 — Shot list
 
 | id | title | seconds | visual (route/action/window) | narration cue | driver | wallet verbs | gate assertion | retakes | take |
 |---|---|---|---|---|---|---|---|---|---|
-| S0 | Issuer Fire Drill | 7 | showCard title; use only the approved title and event line | S0 “Issuer Fire Drill…” | recorder | N/A | Product name and event are legible; no URL | 1 | |
-| S1 | Who needs a fire drill? | 30 | `/workflow`: read-only excerpt of README “What it does” and “How to run”; reveal the testnet-versus-offline options after the problem beat | S1 “A token contract…” | recorder | N/A | Actual README headings and reproducible command visible; no real-incident or institutional adoption claim | 2 | |
-| S2 | Run it offline | 19 | `/offline`: show the command and actual saved stdout from `npm run demo:sim` in a monospaced read-only capture; move from command to PASS lines without speeding the recording | S2 “This is the…” | recorder | N/A | Persistent “OFFLINE / SIMULATED” label; actual stdout shows all three IDs and ends `3/3 playbooks PASS`; exit status independently checked; no local simulated timing sold as testnet timing | 3 | |
-| S3 | The on-chain containment result | 35 | `/testnet/stolen-tokens`: start with real saved report verdict and Timing; focus sequentially on its Controls and Containment checks. Retain incident ledger 6353680, freeze and forced return at 6353681, final lock at 6353682, and genuine public hash prefixes as displayed in the report | S3 “Now switch from…” | recorder | N/A | “RECORDED TESTNET EVIDENCE” label; real report shows +1 forced return of 600 FDT, +2 final lock, PASS verdict and 2 ledgers / 10 seconds total containment; blocked-transfer checks correctly identified as simulations against testnet state | 3 | |
-| S4 | What the harness adds | 29 | `/playbook`: read-only excerpt of `contain` rows only from `src/playbooks/stolen-tokens.ts` beside the genuine testnet report's role, within, landed and receipt cells. Show the dependency on the forced return before the final lock; omit actor setup and incident mechanics | S4 “Open Zeppelin provides…” | recorder | N/A | Stock controls credited; actual code and report aligned; containment roles, ledger bounds and testnet receipt link reference visible without clicking externally | 2 | |
-| S5 | Three measured rehearsals | 16 | `/testnet/summary`: show the three committed report Verdict and Timing extracts side by side, labeled by report filename; no invented stats, live interaction or dashboard | S5 “The other drills…” | recorder | N/A | Each shows PASS and 2 ledgers / 10 seconds; duration statement explicitly means containment only, not total runtime or restoration | 2 | |
-| S6 | What makes it testable? | 36 | `/engineering`: show the real design spec's chain interface and simulated-mode extracts, then the real negative timing test in `test/e2e/sim-playbooks.test.ts`. Show a small read-only excerpt, not an invented failing terminal run | S6 “One runner drives…” | recorder | N/A | Real failing-bound test assertion visible; offline and testnet modes clearly separated; “does not verify claim signatures” caveat visible | 2 | |
-| S7 | Run your own rehearsal | 8 | showCard outro with the verified offline command and README pointer only; omit the URL and QR while private | S7 “Start with the…” | recorder | N/A | Command is exact; no public-access, adoption or production-safety claim | 1 | |
+| S0 | Issuer Fire Drill | 7 | showCard title; use only the approved title and event line | S0 “Issuer Fire Drill…” | recorder | N/A | Product name and event are legible; no URL | 1 | 1 |
+| S1 | Who needs a fire drill? | 30 | `/workflow`: read-only excerpt of README “What it does” and “How to run”; reveal the testnet-versus-offline options after the problem beat | S1 “A token contract…” | recorder | N/A | Actual README headings and reproducible command visible; no real-incident or institutional adoption claim | 2 | 1 |
+| S2 | Run it offline | 19 | `/offline`: show the command and actual saved stdout from `npm run demo:sim` in a monospaced read-only capture; move from command to PASS lines without speeding the recording | S2 “This is the…” | recorder | N/A | Persistent “OFFLINE / SIMULATED” label; actual stdout shows all three IDs and ends `3/3 playbooks PASS`; exit status independently checked; no local simulated timing sold as testnet timing | 3 | 1 |
+| S3 | The on-chain containment result | 35 | `/testnet/stolen-tokens`: start with real saved report verdict and Timing; focus sequentially on its Controls and Containment checks. Retain incident ledger 6353680, freeze and forced return at 6353681, final lock at 6353682, and genuine public hash prefixes as displayed in the report | S3 “Now switch from…” | recorder | N/A | “RECORDED TESTNET EVIDENCE” label; real report shows +1 forced return of 600 FDT, +2 final lock, PASS verdict and 2 ledgers / 10 seconds total containment; blocked-transfer checks correctly identified as simulations against testnet state | 3 | 1 |
+| S4 | What the harness adds | 29 | `/playbook`: read-only excerpt of `contain` rows only from `src/playbooks/stolen-tokens.ts` beside the genuine testnet report's role, within, landed and receipt cells. Show the dependency on the forced return before the final lock; omit actor setup and incident mechanics | S4 “Open Zeppelin provides…” | recorder | N/A | Stock controls credited; actual code and report aligned; containment roles, ledger bounds and testnet receipt link reference visible without clicking externally | 2 | 1 |
+| S5 | Three measured rehearsals | 16 | `/testnet/summary`: show the three committed report Verdict and Timing extracts side by side, labeled by report filename; no invented stats, live interaction or dashboard | S5 “The other drills…” | recorder | N/A | Each shows PASS and 2 ledgers / 10 seconds; duration statement explicitly means containment only, not total runtime or restoration | 2 | 1 |
+| S6 | What makes it testable? | 36 | `/engineering`: show the real design spec's chain interface and simulated-mode extracts, then the real negative timing test in `test/e2e/sim-playbooks.test.ts`. Show a small read-only excerpt, not an invented failing terminal run | S6 “One runner drives…” | recorder | N/A | Real failing-bound test assertion visible; offline and testnet modes clearly separated; “does not verify claim signatures” caveat visible | 2 | 1 |
+| S7 | Run your own rehearsal | 8 | showCard outro with the verified offline command and README pointer only; omit the URL and QR while private | S7 “Start with the…” | recorder | N/A | Command is exact; no public-access, adoption or production-safety claim | 1 | 1 |
 
 ## 4 — Narration script
 
@@ -123,18 +123,18 @@ Captions: on, sentence-timed via compose; high-contrast text in the lower matte,
 
 | check | scene(s) | pass/fail | note |
 |---|---|---|---|
-| money shot visible | S3 | | Verify +1 forced return vs +2 / 10 s for full containment against source. |
-| text legible at 1080p | S0–S7 | | Focus on role, bound, ledger, and PASS cells; shorten public identifiers only as the source does. |
-| captions present + synced | S0–S7 | | Match every §4 sentence to its audio. |
-| no capture yellow border | N/A | | Headless; no native capture. |
-| no secret / no address that shouldn't be on screen | S0–S7 | | Hard fail: no env names and values shown together, no exposed keys, credentials, account tabs or local identifying paths. Only approved public evidence link labels. |
-| per-scene duration within budget | S0–S7 | | Check real measured narration. |
-| total duration within ±10% | S0–S7 | | Target 180 seconds. |
-| audio present, loudness sane | S0–S7 | | Listen to the decoded cut; verify engine/voice, intelligibility, no music and −14 LUFS target. |
-| pointer visible at every click | S1–S6 | | No external clicks; if only scrolling, record N/A for the check. |
-| title and captions clear of the product | S0–S7 | | Both remain in matte. |
-| narration matches the recorded result | S0–S7 | | Evidence of containment is not restoration or full wall-clock runtime; testnet state checks are simulations. |
-| page errors reviewed (each listed with a verdict) | S0–S7 | | Do not clear errors silently. |
+| money shot visible | S3 | PASS | Final testnet cut begins on the testnet report. Timing, +1 forced return of 600 FDT, +2 final lock and rejection caveat are legible. |
+| text legible at 1080p | S0–S7 | PASS | Reviewed final 1080p scene frames and detail evidence keyframes; no clipping or hidden controls. |
+| captions present + synced | S0–S7 | PASS | All 38 caption sentences match the approved text; decoded final voice cues align with the captions within about 27 ms. |
+| no capture yellow border | N/A | N/A | Headless browser only. |
+| no secret / no address that shouldn't be on screen | S0–S7 | PASS | Reviewed the allowlisted terminal extract and final figures; no keys, absolute paths, private tabs, or full account addresses on screen. |
+| per-scene duration within budget | S0–S7 | PASS | Captured scenes: S0 7.10s, S1 30.30s, S2 19.30s, S3 35.13s, S4 29.13s, S5 16.20s, S6 36.30s, S7 8.20s. |
+| total duration within ±10% | S0–S7 | PASS | 181.79s, target 180s. |
+| audio present, loudness sane | S0–S7 |  | AAC at 48 kHz, -14.1 LUFS, -1.5 dBTP; decoded waveform continuity and caption synchronization verified. Independent frame and loudness review matched; listening pending. |
+| pointer visible at every click | S1–S6 | N/A | No consented external interactions or clicks; headless panels only. |
+| title and captions clear of the product | S0–S7 | PASS | Scene title and captions are in the matte. |
+| narration matches the recorded result | S0–S7 | PASS | Compared all approved text with frames and source evidence. Technical audio check is not an independent listen. |
+| page errors reviewed (each listed with a verdict) | S0–S7 | PASS | Final recorder awaited context close; complete with eight kept takes, no page errors, failed takes, or blocks. |
 
 ## 7 — Publish block
 
@@ -142,9 +142,9 @@ Captions: on, sentence-timed via compose; high-contrast text in the lower matte,
 |---|---|
 | Upload target + account | GitHub Release asset under `demo-video` in bitnormie01/issuer-fire-drill — bitnormie01, through the Windows GitHub CLI, after independent frame/audio QC, fresh verification of the publishing identity and separate audience/contents audit |
 | Title | Issuer Fire Drill: rehearsing issuer containment on Stellar testnet |
-| Description | A real offline CLI run and saved evidence from three Stellar testnet rehearsals. In the recorded sample runs, each drill passed and measured containment at two ledgers (10 seconds), not the full drill runtime. Stock controls from the OpenZeppelin RWA Wizard. Sample incidents and accounts were staged for the drill. Offline output is marked SIMULATED. Local synthetic narration; publish the actual engine and voice from Disclosures. No sped-up footage. Music attribution: none, music off. |
+| Description | A real offline CLI run and saved evidence from three Stellar testnet rehearsals. In the recorded sample runs, each drill passed and measured containment at two ledgers (10 seconds), not the full drill runtime. Stock controls from the OpenZeppelin RWA Wizard. Sample incidents and accounts were staged for the drill. Offline output is marked SIMULATED. Local synthetic narration: Flite slt. No sped-up footage. Music attribution: none, music off. |
 | Tags | Stellar, Soroban, OpenZeppelin, RWA Wizard, testnet, developer tooling, incident response |
-| Disclosures | sample data: controlled testnet accounts and staged incident scenarios; offline run: simulated in memory; separate testnet evidence: committed reports, not a live recording; synthetic voice: Kokoro af_heart if used, fallback Flite slt if used (retain actual engine and voice only before upload); sped-up footage: none; music: off |
+| Disclosures | sample data: controlled testnet accounts and staged incident scenarios; offline run: simulated in memory; separate testnet evidence: committed reports, not a live recording; synthetic voice: Flite slt, rendered locally; sped-up footage: none; music: off |
 | Visibility | Inherits repository visibility, currently private; no change or public-link claim in the demo stages. Public audience or logged-out verification only after the separate approved repo audit/gate. |
 | URL | TBD |
 | Verified logged-out | TBD |
@@ -155,3 +155,10 @@ Captions: on, sentence-timed via compose; high-contrast text in the lower matte,
 | date | event | by |
 |---|---|---|
 | 2026-12-21 | scripted | demo-studio |
+| 2026-12-21 | approved | autopilot contract-conformance review; committed script 6653a6e |
+| 2026-12-21 | rehearsed (silent preview) | demo-studio; 8 scenes, no blocked takes or page errors; opening overlap flagged for clean recapture |
+| 2026-12-21 | pre-flight verified | demo-studio; exact headless browser/encoder and local voice probed; no wallet or testnet operation |
+| 2026-12-21 | recorded (8/8 scenes) | demo-studio; primed views fixed rehearsal boundary; context closed; raw 1360×764 VP9 at 30 fps |
+| 2026-12-21 | narrated (offline Flite, slt) | demo-studio; 38 sentence clips; no music |
+| 2026-12-21 | assembled | demo-studio; H.264/yuv420p 1920×1080, 30 fps; AAC 48 kHz and sentence captions |
+| 2026-12-21 | finished (I=-14.1 LUFS) | demo-studio; 181.79s; exported cut held for independent frame/audio watch |
