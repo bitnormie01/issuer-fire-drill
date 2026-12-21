@@ -10,12 +10,14 @@ on stellar.expert; offline reports are marked SIMULATED and have no explorer lin
 
 - [Verified Day-1 Stellar testnet spike](docs/spike/day1-wizard-findings.md): Wizard token deployed;
   address freeze, pause, and unpause confirmed on-chain. This is not the final three-playbook run.
-- Final live drill reports: pending separate verification.
-  TBD-post-build:verified report links for stolen-tokens, lost-key and emergency-halt
-- Headline result:
-  TBD-post-build:headline live timing from reports/evidence/stolen-tokens.md (time to detect and time to contain, in ledgers and seconds)
-- Demo video:
-  TBD-post-build:demo video URL
+- Verified shipping testnet reports: [stolen-tokens](reports/evidence/stolen-tokens.md),
+  [lost-key](reports/evidence/lost-key.md), and [emergency-halt](reports/evidence/emergency-halt.md).
+- **Measured result:** all three testnet drills passed, each reaching containment in **2 ledgers (10 seconds)**.
+  In `stolen-tokens`, detection occurred in the incident ledger (0 ledgers of delay; the report
+  does not measure detection in seconds). The forced return landed after 1 ledger and the final lock
+  after 2. These times measure containment, not the full drill or restoration.
+- [Demo video (MP4)](https://github.com/bitnormie01/issuer-fire-drill/releases/download/demo-video/demo-final.mp4) on the [demo-video release](https://github.com/bitnormie01/issuer-fire-drill/releases/tag/demo-video).
+  The repository is private; the video requires signed-in repository access.
 - Try it offline in about a minute, with nothing but Node: `npm install`, then `npm run demo:sim`.
 
 ## What it does
@@ -205,8 +207,17 @@ run:        fresh actors (funded, identity onboarded) → setup (mint, approve)
 - **Engine behind a port.** The same engine runs against `RpcChain` (Stellar testnet RPC) or `SimChain`, an in-memory model of the OZ RWA token that mirrors its validation order and error codes.
 - **Testnet guard.** The drill refuses any deployment whose network passphrase is not the testnet passphrase.
 
-Final drill deployment: pending separate verification.
-TBD-post-build:testnet contract IDs from drill.deployment.json (token, identity registry storage, identity verifier, claim topics and issuers, compliance, claim issuer) with stellar.expert links
+The [verified shipping deployment](drill.deployment.json) generated the stack with [OpenZeppelin RWA Wizard CLI 0.2.0](https://www.npmjs.com/package/@openzeppelin/rwa-wizard-cli/v/0.2.0).
+The stock controls come from [OpenZeppelin Stellar Contracts at `4114bb8e2d7f090bdd9f45731e0607071d5ecea2`](https://github.com/OpenZeppelin/stellar-contracts/tree/4114bb8e2d7f090bdd9f45731e0607071d5ecea2).
+
+| Contract | Stellar testnet ID |
+|---|---|
+| Token (FDT) | [CAFOEDTVFD3VTTKQDKN3TGVJQ7IPKFBCQTLSYJAESJDMLVNF7HW3PYUO](https://stellar.expert/explorer/testnet/contract/CAFOEDTVFD3VTTKQDKN3TGVJQ7IPKFBCQTLSYJAESJDMLVNF7HW3PYUO) |
+| Identity registry storage | [CATGM72CFMDIPWBBNURSCM334YKJ3GI4CIKDAWACULSOGTO6YEAPMZ3S](https://stellar.expert/explorer/testnet/contract/CATGM72CFMDIPWBBNURSCM334YKJ3GI4CIKDAWACULSOGTO6YEAPMZ3S) |
+| Identity verifier | [CBDC3JXTH6EIDUSIOR3EX3AXAODDKIBE7VO45FJENIMIUBYRDSJ5VQVD](https://stellar.expert/explorer/testnet/contract/CBDC3JXTH6EIDUSIOR3EX3AXAODDKIBE7VO45FJENIMIUBYRDSJ5VQVD) |
+| Claim topics and issuers | [CAEFZZB37AG25PALXOR5P4R5KUXPSAGRL5SNYLN2S52XTV5Y42RSQXTS](https://stellar.expert/explorer/testnet/contract/CAEFZZB37AG25PALXOR5P4R5KUXPSAGRL5SNYLN2S52XTV5Y42RSQXTS) |
+| Compliance | [CAZE5VRGUDB4PLIPE4ZVCHCPP3VLTKEQ545VYAYWSSHIXHAE6Z3UV25Y](https://stellar.expert/explorer/testnet/contract/CAZE5VRGUDB4PLIPE4ZVCHCPP3VLTKEQ545VYAYWSSHIXHAE6Z3UV25Y) |
+| Claim issuer | [CAHLTG36VZ4IXO5FCXIRCR53ALYOESTAQYA6PJUC2E3QQBGN35FRIHVT](https://stellar.expert/explorer/testnet/contract/CAHLTG36VZ4IXO5FCXIRCR53ALYOESTAQYA6PJUC2E3QQBGN35FRIHVT) |
 
 ## How to run
 

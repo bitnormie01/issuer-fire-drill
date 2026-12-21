@@ -130,7 +130,7 @@ Captions: on, sentence-timed via compose; high-contrast text in the lower matte,
 | no secret / no address that shouldn't be on screen | S0–S7 | PASS | Reviewed the allowlisted terminal extract and final figures; no keys, absolute paths, private tabs, or full account addresses on screen. |
 | per-scene duration within budget | S0–S7 | PASS | Captured scenes: S0 7.10s, S1 30.30s, S2 19.30s, S3 35.13s, S4 29.13s, S5 16.20s, S6 36.30s, S7 8.20s. |
 | total duration within ±10% | S0–S7 | PASS | 181.79s, target 180s. |
-| audio present, loudness sane | S0–S7 |  | AAC at 48 kHz, -14.1 LUFS, -1.5 dBTP; decoded waveform continuity and caption synchronization verified. Independent frame and loudness review matched; listening pending. |
+| audio present, loudness sane | S0–S7 |  | AAC at 48 kHz, -14.1 LUFS, -1.5 dBTP; decoded waveform continuity and caption synchronization verified. Independent frame, codec, full-decode and loudness checks matched. Direct listening was unavailable; no listening is attested. Owner directed upload after receiving the exact cut and that disclosure. |
 | pointer visible at every click | S1–S6 | N/A | No consented external interactions or clicks; headless panels only. |
 | title and captions clear of the product | S0–S7 | PASS | Scene title and captions are in the matte. |
 | narration matches the recorded result | S0–S7 | PASS | Compared all approved text with frames and source evidence. Technical audio check is not an independent listen. |
@@ -140,14 +140,14 @@ Captions: on, sentence-timed via compose; high-contrast text in the lower matte,
 
 | field | value |
 |---|---|
-| Upload target + account | GitHub Release asset under `demo-video` in bitnormie01/issuer-fire-drill — bitnormie01, through the Windows GitHub CLI, after independent frame/audio QC, fresh verification of the publishing identity and separate audience/contents audit |
+| Upload target + account | GitHub Release `demo-video` in bitnormie01/issuer-fire-drill; uploaded through the Windows GitHub CLI after fresh `bitnormie01` identity verification and the owner’s direction. Repository visibility was not changed. |
 | Title | Issuer Fire Drill: rehearsing issuer containment on Stellar testnet |
 | Description | A real offline CLI run and saved evidence from three Stellar testnet rehearsals. In the recorded sample runs, each drill passed and measured containment at two ledgers (10 seconds), not the full drill runtime. Stock controls from the OpenZeppelin RWA Wizard. Sample incidents and accounts were staged for the drill. Offline output is marked SIMULATED. Local synthetic narration: Flite slt. No sped-up footage. Music attribution: none, music off. |
 | Tags | Stellar, Soroban, OpenZeppelin, RWA Wizard, testnet, developer tooling, incident response |
 | Disclosures | sample data: controlled testnet accounts and staged incident scenarios; offline run: simulated in memory; separate testnet evidence: committed reports, not a live recording; synthetic voice: Flite slt, rendered locally; sped-up footage: none; music: off |
 | Visibility | Inherits repository visibility, currently private; no change or public-link claim in the demo stages. Public audience or logged-out verification only after the separate approved repo audit/gate. |
-| URL | TBD |
-| Verified logged-out | TBD |
+| URL | [Private release](https://github.com/bitnormie01/issuer-fire-drill/releases/tag/demo-video) · [Private MP4 download](https://github.com/bitnormie01/issuer-fire-drill/releases/download/demo-video/demo-final.mp4) |
+| Verified logged-out | Not verified; repository remains private. Signed-in release and asset were verified on 2026-12-21 UTC. |
 | Resolves | submission-draft demo video URL |
 
 ## 8 — Status ledger
@@ -162,3 +162,5 @@ Captions: on, sentence-timed via compose; high-contrast text in the lower matte,
 | 2026-12-21 | narrated (offline Flite, slt) | demo-studio; 38 sentence clips; no music |
 | 2026-12-21 | assembled | demo-studio; H.264/yuv420p 1920×1080, 30 fps; AAC 48 kHz and sentence captions |
 | 2026-12-21 | finished (I=-14.1 LUFS) | demo-studio; 181.79s; exported cut held for independent frame/audio watch |
+| 2026-12-21 | delegated-review passed | Independent frame and technical audio review: 10 exported keyframes across 8 scenes, 181.791 s, H.264/yuv420p 1920×1080 at nominal 30 fps, 48 kHz AAC, full-file decode, −14.1 LUFS and −1.5 dBTP. No listening attested. The owner received the exact cut and this limitation, then directed upload. |
+| 2026-12-21 | uploaded (https://github.com/bitnormie01/issuer-fire-drill/releases/download/demo-video/demo-final.mp4) | Windows authenticated as bitnormie01; normal non-latest private release 491122156 at tag `demo-video` resolving to `4e12d168b67cf3e09eff06a6d762a3db2b5742d1`; only asset `demo-final.mp4` (915573077, 6,502,070 bytes), SHA-256 `22cfa04d040799c5bcae606ec20be11955692a77c23de6822ff6c92f764cef4b`. Logged-out access not verified. |
