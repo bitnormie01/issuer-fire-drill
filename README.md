@@ -6,6 +6,13 @@ an incident, watches for it, uses the role-specific controls, and checks whether
 the specified ledger bounds. Reports measure time to detect and contain. Live runs link testnet transactions
 on stellar.expert; offline reports are marked SIMULATED and have no explorer links.
 
+## Demo video
+
+[![Watch the 3-minute demo](demo/video-thumbnail.png)](https://github.com/bitnormie01/issuer-fire-drill/releases/download/demo-video/demo-final.mp4)
+
+[Watch or download the MP4](https://github.com/bitnormie01/issuer-fire-drill/releases/download/demo-video/demo-final.mp4) (3:02, 6.5 MB, captions, synthetic narration). It shows an offline run
+and the recorded testnet reports of 2026-12-20; it is not a live recording.
+
 ## Check it quickly
 
 | To check | Do this | Needs |
@@ -21,8 +28,6 @@ the last lock after 2. This is time to contain, not the length of the whole dril
 script watching for the incident, so no human reaction time is included. A rerun on 2026-12-22 from a
 clean clone, on a [freshly provisioned token](https://stellar.expert/explorer/testnet/contract/CBFARYSFPIX4SEUGS3YIYE342PN2HJEZD6DGZTNNO26MZ44LZEAOBCNY),
 also passed 3/3 at 2 ledgers.
-
-[3-minute demo video](https://github.com/bitnormie01/issuer-fire-drill/releases/download/demo-video/demo-final.mp4) (synthetic narration).
 
 ## What it does, and who it is for
 
