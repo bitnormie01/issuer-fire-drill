@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const revision = '7f87374c67392519d93531809a99f2a6db881cda';
+const revision = '9386c3693048cb27ef461bfc0931df506d5e36e7';
 const ids = ['stolen-tokens', 'lost-key', 'emergency-halt'];
 const file = filename => readFileSync(new URL('../' + filename, import.meta.url), 'utf8');
 const committed = filename => {
