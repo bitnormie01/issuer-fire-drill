@@ -78,8 +78,8 @@ need for it is our argument, not a measured result.
 - Team: bitnormie01.
 - AI assistance: Claude Code wrote the design, plans and most of the build; OpenAI Codex did the
   provisioning, testnet deployment and demo; Claude Code did the final submission pass. The git history
-  shows which commit came from which. The bundled [build-system kit](build-system-main/) is the workflow
-  they followed and is not part of the product.
+  shows which commit came from which. They followed a build-system workflow kit (MIT) that is not part of
+  the product; its notice travels with the recorder code in `demo/`.
 - Repository: https://github.com/bitnormie01/issuer-fire-drill
 
 ## Install
