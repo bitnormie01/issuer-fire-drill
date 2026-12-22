@@ -393,6 +393,19 @@ describe('RpcChain deploys and funding', () => {
     expect(server.funded).toEqual([address, address, address]);
   });
 
+  it('tops up by funding throwaway accounts and merging each into the target', async () => {
+    const server = new FakeServer();
+    const address = Keypair.random().publicKey();
+    await chainOn(server).topUp(address, 3);
+    expect(new Set(server.funded).size).toBe(3);
+    expect(server.funded).not.toContain(address);
+    expect(server.sent.map((tx) => tx.source)).toEqual(server.funded);
+    for (const tx of server.sent) {
+      expect(tx.operations).toEqual([expect.objectContaining({ type: 'accountMerge', destination: address })]);
+    }
+    expect(server.calls).not.toContain('prepareTransaction');
+  });
+
   it('gives up after three friendbot failures and names the address', async () => {
     const server = new FakeServer();
     server.fundFailures = 3;

@@ -34,6 +34,8 @@ const TESTNET_POLL_MS = 1000;
 const SIM_POLL_MS = 20;
 const SIM_LEDGER_MS = 250;
 const DETECT_TIMEOUT_LEDGERS = 20;
+// Extra 10,000 XLM friendbot grants for the admin, which pays for seven Wasm uploads.
+const ADMIN_TOP_UPS = 5;
 
 const HELP = [
   'Issuer Fire Drill: incident-response drills for OpenZeppelin RWA Wizard tokens on Stellar testnet',
@@ -137,8 +139,10 @@ async function run(command: RunCommand, io: CliIo): Promise<number> {
 }
 
 async function provisionTestnet(command: Omit<ProvisionCommand, 'kind'>, io: CliIo): Promise<void> {
+  const chain = new RpcChain({ rpcUrl: TESTNET_RPC_URL, networkPassphrase: TESTNET_PASSPHRASE });
   const deps: ProvisionDeps = {
-    chain: new RpcChain({ rpcUrl: TESTNET_RPC_URL, networkPassphrase: TESTNET_PASSPHRASE }),
+    chain,
+    topUp: (address) => chain.topUp(address, ADMIN_TOP_UPS),
     runProcess,
     readFile: (p) => readFileSync(p),
     readText: (p) => readFileSync(p, 'utf8'),

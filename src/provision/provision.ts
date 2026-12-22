@@ -26,6 +26,8 @@ export interface ProvisionDeps {
   readonly readText: (p: string) => string;
   readonly writeText: (p: string, s: string) => void;
   readonly exists: (p: string) => boolean;
+  // Adds more testnet XLM to an account than friendbot's single grant.
+  readonly topUp: (address: string) => Promise<void>;
   readonly env: NodeJS.ProcessEnv;
   readonly platform: NodeJS.Platform;
   readonly now: () => Date;
@@ -104,6 +106,8 @@ export async function provision(options: ProvisionOptions, deps: ProvisionDeps):
     // 2. Fund every role account.
     deps.log(`funding ${ROLE_NAMES.length} role accounts with friendbot`);
     await Promise.all(ROLE_NAMES.map((role) => deps.chain.fund(address(role))));
+    deps.log('topping up the admin account: testnet upload fees exceed one friendbot grant');
+    await deps.topUp(address('admin'));
 
     // 3. Fill the committed Wizard config.
     const roleAddresses: Record<RoleName, string> = {

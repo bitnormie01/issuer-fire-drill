@@ -58,6 +58,7 @@ let chain: SimChain;
 let calls: Call[];
 let logs: string[];
 let funded: { address: string; envFileExisted: boolean }[];
+let toppedUp: string[];
 
 function secrets(): string[] {
   return [...ROLE_NAMES.map((role) => keys.roles[role].secret()), keys.claimSigningSecretHex];
@@ -186,6 +187,9 @@ function deps(overrides: Partial<ProvisionDeps> = {}): ProvisionDeps {
     readText: (p) => readFileSync(p, 'utf8'),
     writeText: (p, s) => writeFileSync(p, s, 'utf8'),
     exists: existsSync,
+    topUp: async (address) => {
+      toppedUp.push(address);
+    },
     env: { PATH: process.env.PATH ?? '', SystemRoot: 'C:\\Windows', SOURCE_ACCOUNT: keys.roles.admin.secret(),
       FIRE_DRILL_MANAGER_SECRET: keys.roles.manager.secret(), FIRE_DRILL_CLAIM_SIGNING_SECRET_HEX: keys.claimSigningSecretHex,
       STELLAR_CONFIG_HOME: path.join(dir, 'unrelated') },
@@ -229,6 +233,7 @@ beforeEach(() => {
   calls = [];
   logs = [];
   funded = [];
+  toppedUp = [];
 });
 
 afterEach(() => {
@@ -239,6 +244,7 @@ afterEach(() => {
 describe('provision', () => {
   it('generates and builds with fixed argv, then deploys using isolated aliases only', async () => {
     await provision(options(), deps());
+    expect(toppedUp).toEqual([keys.roles.admin.publicKey()]);
     const projectDir = path.join(dir, '.drill', 'wizard');
     expect(calls.map((call) => [call.command, ...call.args])).toEqual([
       [

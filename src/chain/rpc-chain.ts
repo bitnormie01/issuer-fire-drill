@@ -5,11 +5,11 @@ import {
   Address,
   BASE_FEE,
   Contract,
+  Keypair,
   Operation,
   TransactionBuilder,
   rpc,
   scValToNative,
-  type Keypair,
   type Transaction,
   type xdr,
 } from '@stellar/stellar-sdk';
@@ -103,6 +103,33 @@ export class RpcChain implements ChainPort {
         await sleep(this.pollIntervalMs * attempt);
       }
     }
+  }
+
+  // Testnet upload fees can exceed one friendbot grant, so gather more: fund throwaway accounts and merge each
+  // into `address`. Their keys are never stored; the merge closes them.
+  async topUp(address: string, grants: number): Promise<void> {
+    await Promise.all(
+      Array.from({ length: grants }, async () => {
+        const donor = Keypair.random();
+        await this.fund(donor.publicKey());
+        await this.mergeInto(donor, address);
+      }),
+    );
+  }
+
+  // Account merge is a classic operation: it is signed and sent without the Soroban prepare step.
+  private async mergeInto(source: Keypair, destination: string): Promise<void> {
+    const operation = Operation.accountMerge({ destination });
+    const account = await this.server.getAccount(source.publicKey());
+    const tx = this.build(account, operation, Math.ceil(this.txTimeoutMs / 1000));
+    tx.sign(source);
+    const hash = Buffer.from(tx.hash()).toString('hex');
+    const sent = await this.server.sendTransaction(tx);
+    if (sent.status !== 'PENDING' && sent.status !== 'DUPLICATE') {
+      const reason = sent.errorResult?.result.type ?? sent.status;
+      throw new TxFailedError(`account merge rejected: ${reason}`, null, hash, null);
+    }
+    await this.awaitResult(source.publicKey(), operation, hash, Date.now() + this.txTimeoutMs);
   }
 
   invoke(signer: Keypair, spec: InvokeSpec): Promise<TxReceipt> {
