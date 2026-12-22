@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { StrKey } from '@stellar/stellar-sdk';
+import { TOKEN_DECIMALS } from '../core/playbook.js';
 import { TESTNET_PASSPHRASE, type Deployment, type RoleName, type RoleRef } from '../core/types.js';
 
 export class DeploymentError extends Error {
@@ -118,7 +119,7 @@ function source(root: JsonObject): Deployment['source'] {
   return { kind, wizardCliVersion: version, createdAt: text(value, 'createdAt', 'source.createdAt') };
 }
 
-// Spec §10: the only network a deployment file may describe is Stellar testnet.
+// The only network a deployment file may describe is Stellar testnet.
 export function parseDeployment(json: unknown): Deployment {
   const root = object(json, 'deployment');
   if (root.network !== 'testnet') {
@@ -130,6 +131,9 @@ export function parseDeployment(json: unknown): Deployment {
   const url = rpcUrl(root);
 
   const token = object(root.token, 'token');
+  if (token.decimals !== TOKEN_DECIMALS) {
+    fail(`token.decimals must be ${TOKEN_DECIMALS}: the built-in playbooks write amounts with that many decimals`);
+  }
   const contracts = object(root.contracts, 'contracts');
   const roles = object(root.roles, 'roles');
   const onboarding = object(root.onboarding, 'onboarding');

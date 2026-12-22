@@ -35,7 +35,7 @@ function loadIsolated(file: string): Record<string, string | undefined> {
 }
 
 describe('ENV_NAMES', () => {
-  it('names one secret env var per role plus the claim-signing seed (spec §9)', () => {
+  it('names one secret env var per role plus the claim-signing seed', () => {
     expect(ENV_NAMES).toEqual({
       admin: 'FIRE_DRILL_ADMIN_SECRET',
       manager: 'FIRE_DRILL_MANAGER_SECRET',

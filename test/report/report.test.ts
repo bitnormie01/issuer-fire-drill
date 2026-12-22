@@ -24,6 +24,7 @@ const partialFreezer = account(5);
 
 const passing: DrillResult = {
   playbookId: 'stolen-tokens',
+  symbol: 'FDT',
   title: 'Approval phishing: stolen tokens clawed back',
   narrative: 'A holder signed a malicious approve; the attacker pulls 600 tokens to a mule.',
   mode: 'testnet',
@@ -55,7 +56,16 @@ const passing: DrillResult = {
     ledger: 105,
     closedAt: 1_800_000_525,
   },
-  detection: { eventLedger: 105, detectedAtLedger: 105, ledgersToDetect: 0, txHash: INCIDENT_HASH },
+  detection: {
+    eventLedger: 105,
+    detectedAtLedger: 105,
+    ledgersToDetect: 0,
+    txHash: INCIDENT_HASH,
+    sender: freezer,
+    recipient: freezer,
+    amount: '600.0000000',
+    threshold: '200.0000000',
+  },
   steps: [
     {
       id: 'freeze-mule',

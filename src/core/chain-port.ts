@@ -11,6 +11,8 @@ export interface TxReceipt {
   readonly ledger: number;
   readonly closedAt: number;
   readonly returnValue: xdr.ScVal | null;
+  // Set when an earlier submission of the same operation failed for a resource reason and was sent again.
+  readonly resubmittedAfter?: { readonly hash: string; readonly reason: string };
 }
 
 export type SimResult =
@@ -68,11 +70,21 @@ export class TxFailedError extends Error {
   readonly hash: string | null;
   readonly ledger: number | null;
 
-  constructor(message: string, errorCode: number | null, hash: string | null, ledger: number | null) {
+  // Protocol result code (e.g. invokeHostFunctionInsufficientRefundableFee), when the network gave one.
+  readonly resultCode: string | null;
+
+  constructor(
+    message: string,
+    errorCode: number | null,
+    hash: string | null,
+    ledger: number | null,
+    resultCode: string | null = null,
+  ) {
     super(message);
     this.name = 'TxFailedError';
     this.errorCode = errorCode;
     this.hash = hash;
     this.ledger = ledger;
+    this.resultCode = resultCode;
   }
 }

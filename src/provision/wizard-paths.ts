@@ -14,7 +14,7 @@ export interface WizardPaths {
   readonly identityWasm: string;
 }
 
-// Where `rwa-wizard generate --include-identity-support` puts things (spec §3.1, confirmed by the Day-1 spike).
+// Where `rwa-wizard generate --include-identity-support` puts things .
 // buildScript and deployScript are relative to projectDir, the cwd the scripts run in.
 export function wizardPaths(workDir: string): WizardPaths {
   const projectDir = path.join(workDir, 'wizard');

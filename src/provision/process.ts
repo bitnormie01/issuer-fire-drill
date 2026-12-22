@@ -15,7 +15,7 @@ export interface RunProcessOptions {
 
 const GIT_BASH = 'C:\\Program Files\\Git\\bin\\bash.exe';
 
-// Spec D21: plain `bash` spawned from Node on Windows is WSL's bash.exe, a Linux without the Stellar CLI.
+// Plain `bash` spawned from Node on Windows is WSL's bash.exe, a Linux without the Stellar CLI.
 export function resolveBash(
   env: NodeJS.ProcessEnv,
   platform: NodeJS.Platform,

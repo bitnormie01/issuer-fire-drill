@@ -68,7 +68,7 @@ describe('playbook registry', () => {
   });
 });
 
-describe('stolen-tokens (spec §7.1)', () => {
+describe('stolen-tokens', () => {
   it('is an approval-phishing drill that claws the tokens back and locks them', () => {
     expect(stolenTokens.id).toBe('stolen-tokens');
     expect(actorsOf(stolenTokens)).toEqual([
@@ -88,14 +88,14 @@ describe('stolen-tokens (spec §7.1)', () => {
       to: 'mule',
       amount: units(600),
     });
-    expect(stolenTokens.trigger).toEqual({ kind: 'transferOut', from: 'victim', minAmount: units(500) });
+    expect(stolenTokens.trigger).toEqual({ kind: 'largeTransfer', sender: 'victim', recipient: 'mule' });
     expect(stolenTokens.contain).toEqual([
       { id: 'freeze-mule', control: { kind: 'freeze', target: 'mule' }, within: 3 },
       { id: 'lock-victim-rest', control: { kind: 'freezePartial', target: 'victim', amount: 'freeBalance' }, within: 3 },
-      { id: 'claw-back', control: { kind: 'forcedTransfer', from: 'mule', to: 'victim', amount: units(600) }, within: 3 },
+      { id: 'claw-back', control: { kind: 'forcedTransfer', from: 'mule', to: 'victim', amount: 'alertAmount' }, within: 3 },
       {
         id: 'lock-returned',
-        control: { kind: 'freezePartial', target: 'victim', amount: units(600) },
+        control: { kind: 'freezePartial', target: 'victim', amount: 'alertAmount' },
         within: 5,
         after: ['claw-back', 'lock-victim-rest'],
       },
@@ -120,7 +120,7 @@ describe('stolen-tokens (spec §7.1)', () => {
   });
 });
 
-describe('lost-key (spec §7.2)', () => {
+describe('lost-key', () => {
   it('freezes both wallets, then moves identity and balance to the new wallet and returns the stolen tokens', () => {
     expect(lostKey.id).toBe('lost-key');
     expect(actorsOf(lostKey)).toEqual([
@@ -131,7 +131,7 @@ describe('lost-key (spec §7.2)', () => {
     ]);
     expect(lostKey.setup).toEqual([{ kind: 'mint', to: 'holder', amount: units(1000) }]);
     expect(lostKey.incident).toEqual({ kind: 'transfer', from: 'holder', to: 'mule', amount: units(300) });
-    expect(lostKey.trigger).toEqual({ kind: 'transferOut', from: 'holder', minAmount: units(100) });
+    expect(lostKey.trigger).toEqual({ kind: 'largeTransfer', sender: 'holder', recipient: 'mule' });
     expect(lostKey.contain).toEqual([
       { id: 'freeze-holder', control: { kind: 'freeze', target: 'holder' }, within: 3 },
       { id: 'freeze-mule', control: { kind: 'freeze', target: 'mule' }, within: 5 },
@@ -152,7 +152,7 @@ describe('lost-key (spec §7.2)', () => {
       { id: 'unfreeze-new', control: { kind: 'unfreeze', target: 'holderNew' }, within: 7, after: ['move-balance'] },
       {
         id: 'return-stolen',
-        control: { kind: 'forcedTransfer', from: 'mule', to: 'holderNew', amount: units(300) },
+        control: { kind: 'forcedTransfer', from: 'mule', to: 'holderNew', amount: 'alertAmount' },
         within: 5,
         after: ['move-identity'],
       },
@@ -172,7 +172,7 @@ describe('lost-key (spec §7.2)', () => {
   });
 });
 
-describe('emergency-halt (spec §7.3)', () => {
+describe('emergency-halt', () => {
   it('pauses the token, seizes the drained tokens while paused, then resumes', () => {
     expect(emergencyHalt.id).toBe('emergency-halt');
     expect(actorsOf(emergencyHalt)).toEqual([
@@ -185,12 +185,12 @@ describe('emergency-halt (spec §7.3)', () => {
       { kind: 'mint', to: 'holderB', amount: units(1000) },
     ]);
     expect(emergencyHalt.incident).toEqual({ kind: 'transfer', from: 'holderA', to: 'exploiter', amount: units(900) });
-    expect(emergencyHalt.trigger).toEqual({ kind: 'transferOut', from: 'holderA', minAmount: units(500) });
+    expect(emergencyHalt.trigger).toEqual({ kind: 'largeTransfer', sender: 'holderA', recipient: 'exploiter' });
     expect(emergencyHalt.contain).toEqual([
       { id: 'halt', control: { kind: 'pause' }, within: 3 },
       {
         id: 'seize',
-        control: { kind: 'forcedTransfer', from: 'exploiter', to: 'holderA', amount: units(900) },
+        control: { kind: 'forcedTransfer', from: 'exploiter', to: 'holderA', amount: 'alertAmount' },
         within: 4,
         after: ['halt'],
       },

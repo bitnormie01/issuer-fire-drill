@@ -1,17 +1,19 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { RpcChain } from '../chain/rpc-chain.js';
 import { loadDeployment } from '../config/deployment.js';
 import { loadEnvFileIfPresent, resolveClaimSigningSecret, resolveSigners } from '../config/secrets.js';
+import { units } from '../core/playbook.js';
 import type { DrillResult } from '../core/result.js';
 import { ROLE_NAMES, TESTNET_PASSPHRASE, TESTNET_RPC_URL } from '../core/types.js';
 import { runDrill, type DrillContext } from '../engine/runner.js';
 import { WizardDevClaimsOnboarder } from '../identity/onboarder.js';
 import { PLAYBOOKS, getPlaybook } from '../playbooks/index.js';
+import { attach } from '../provision/attach.js';
 import { runProcess } from '../provision/process.js';
 import { CLAIM_SIGNING_ENV, ENV_NAMES } from '../provision/keys.js';
 import { provision, type ProvisionDeps } from '../provision/provision.js';
-import { writeReport } from '../report/write.js';
+import { readResults, utcStamp, writeHtml, writeReport } from '../report/write.js';
 import { createSimEnvironment } from '../sim/sim-chain.js';
 import { parseCli, type CliCommand } from './args.js';
 
@@ -34,6 +36,7 @@ const TESTNET_POLL_MS = 1000;
 const SIM_POLL_MS = 20;
 const SIM_LEDGER_MS = 250;
 const DETECT_TIMEOUT_LEDGERS = 20;
+const DEFAULT_ALERT_ABOVE = 200;
 // Extra 10,000 XLM friendbot grants for the admin, which pays for seven Wasm uploads.
 const ADMIN_TOP_UPS = 5;
 
@@ -42,7 +45,9 @@ const HELP = [
   '',
   'Usage:',
   '  fire-drill list',
-  '  fire-drill run <playbook-id|all> [--simulate] [--deployment <path>] [--env <path>] [--report-dir <dir>] [--poll-ms <n>]',
+  '  fire-drill run <playbook-id|all> [--simulate] [--deployment <path>] [--env <path>] [--report-dir <dir>] [--poll-ms <n>] [--alert-above <tokens>]',
+  '  fire-drill report [--from <dir>] [--out <file.html>]',
+  '  fire-drill attach --project <wizard project> [--env <path>] [--deployment <path>]',
   '  fire-drill provision [--deployment <path>] [--env <path>] [--work-dir <dir>] [--force]',
   '  fire-drill demo [--simulate]',
   '',
@@ -66,8 +71,10 @@ async function runPlaybooks(
   io: CliIo,
 ): Promise<number> {
   let passed = 0;
+  const results: DrillResult[] = [];
   for (const playbook of playbooks) {
     const result = await runDrill(ctx, playbook);
+    results.push(result);
     const written = writeReport(result, { dir: report.dir, stableNames: report.stableNames, now: io.now() });
     io.stdout(summary(result));
     for (const failure of result.failures) {
@@ -79,6 +86,9 @@ async function runPlaybooks(
     }
   }
   io.stdout(`${passed}/${playbooks.length} playbooks PASS`);
+  const htmlPath = path.join(report.dir, report.stableNames ? 'report.html' : `${utcStamp(io.now())}-report.html`);
+  writeHtml(results, htmlPath);
+  io.stdout(`visual report: ${htmlPath}`);
   return passed === playbooks.length ? 0 : 1;
 }
 
@@ -106,6 +116,7 @@ async function run(command: RunCommand, io: CliIo): Promise<number> {
         }),
         pollIntervalMs: command.pollMs ?? SIM_POLL_MS,
         detectTimeoutLedgers: DETECT_TIMEOUT_LEDGERS,
+        alertThreshold: units(command.alertAbove ?? DEFAULT_ALERT_ABOVE),
         log,
       };
       return await runPlaybooks(playbooks, ctx, report, io);
@@ -133,6 +144,7 @@ async function run(command: RunCommand, io: CliIo): Promise<number> {
     }),
     pollIntervalMs: command.pollMs ?? TESTNET_POLL_MS,
     detectTimeoutLedgers: DETECT_TIMEOUT_LEDGERS,
+    alertThreshold: units(command.alertAbove ?? DEFAULT_ALERT_ABOVE),
     log,
   };
   return runPlaybooks(playbooks, ctx, report, io);
@@ -180,6 +192,7 @@ async function demo(command: DemoCommand, io: CliIo): Promise<number> {
     envPath: command.envPath,
     reportDir: null,
     pollMs: null,
+    alertAbove: null,
   };
   if (!command.simulate && !existsSync(path.resolve(io.cwd, command.deploymentPath))) {
     // The demo owns its git-ignored pair: a leftover demo env without a deployment holds only throwaway
@@ -193,7 +206,7 @@ async function demo(command: DemoCommand, io: CliIo): Promise<number> {
   return run(runAll, io);
 }
 
-// Exit codes (spec §12): 0 all PASS, 1 any FAIL, 2 usage, configuration, guard or environment error.
+// Exit codes: 0 all PASS, 1 any FAIL, 2 usage, configuration, guard or environment error.
 export async function runCli(argv: readonly string[], io: CliIo): Promise<number> {
   try {
     const command = parseCli(argv);
@@ -210,6 +223,38 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
         return 0;
       case 'run':
         return await run(command, io);
+      case 'report': {
+        const outPath = path.resolve(io.cwd, command.outPath);
+        writeHtml(readResults(path.resolve(io.cwd, command.fromDir)), outPath);
+        io.stdout(`visual report: ${outPath}`);
+        return 0;
+      }
+      case 'attach': {
+        const envPath = path.resolve(io.cwd, command.envPath);
+        loadEnvFileIfPresent(envPath);
+        const chain = new RpcChain({ rpcUrl: TESTNET_RPC_URL, networkPassphrase: TESTNET_PASSPHRASE });
+        await attach(
+          {
+            projectDir: path.resolve(io.cwd, command.projectDir),
+            envPath,
+            deploymentPath: path.resolve(io.cwd, command.deploymentPath),
+            rpcUrl: TESTNET_RPC_URL,
+          },
+          {
+            chain,
+            topUp: (address) => chain.topUp(address, ADMIN_TOP_UPS),
+            readFile: (file) => readFileSync(file),
+            readText: (file) => readFileSync(file, 'utf8'),
+            writeText: (file, text) => writeFileSync(file, text, 'utf8'),
+            appendText: (file, text) => appendFileSync(file, text, 'utf8'),
+            exists: existsSync,
+            env: io.env,
+            now: io.now,
+            log: io.stdout,
+          },
+        );
+        return 0;
+      }
       case 'provision':
         await provisionTestnet(command, io);
         return 0;

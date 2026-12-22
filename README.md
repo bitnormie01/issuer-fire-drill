@@ -1,150 +1,154 @@
-<!-- readme-schema: R3-cli-tool v1 + event-overlay -->
 # Issuer Fire Drill
 
-Incident-response drills for tokens issued with the OpenZeppelin RWA Wizard on Stellar. A drill stages
-an incident, watches for it, uses the role-specific controls, and checks whether containment lands within
-the specified ledger bounds. Reports measure time to detect and contain. Live runs link testnet transactions
-on stellar.expert; offline reports are marked SIMULATED and have no explorer links.
+Rehearse the incident controls of a Stellar RWA token before you need them. One command stages a theft on
+testnet, lets a script detect it from the token's events, fires the freeze, clawback, recovery or pause
+controls with their real role keys, and writes a one-page report: what landed, how fast, what is proven
+contained, and what to fix.
 
-## Demo video
+**Sample report:** [docs/index.html](docs/index.html) (download and open it, or build it with `npm run report`).
 
-[![Watch the 3-minute demo](demo/video-thumbnail.png)](https://github.com/bitnormie01/issuer-fire-drill/releases/download/demo-video/demo-final.mp4)
+## Who it is for, and the problem
 
-[Watch or download the MP4](https://github.com/bitnormie01/issuer-fire-drill/releases/download/demo-video/demo-final.mp4) (3:02, 6.5 MB, captions, synthetic narration). It shows an offline run
-and the recorded testnet reports of 2026-12-20; it is not a live recording.
+For a team that issues, or is about to issue, a token built with the
+[OpenZeppelin RWA Wizard](https://openzeppelin.com/news/rwa-wizard-issue-regulated-real-world-assets-on-stellar).
+The Wizard gives the token address and partial freezes, forced transfer, account recovery and pause. Having a
+control is not the same as knowing that the right key can sign it, that it lands fast enough, and that the
+attacker is then actually stopped. The drill answers those three questions, and re-answers them after every
+contract, role or key change.
+
+### Evidence of need, and its limits
+
+- Trail of Bits' [Custodial Stablecoin Rekt Test](https://blog.trailofbits.com/2025/05/29/the-custodial-stablecoin-rekt-test/)
+  says issuers should at minimum "regularly perform tabletop exercises" to test incident scenarios. It is
+  written about custodial stablecoins, and a tabletop exercise is not the same as an on-chain drill.
+- Stellar's [asset issuance page](https://developers.stellar.org/docs/tokens/asset-issuance-stack) tells issuers
+  to "rehearse them on Testnet before Mainnet" (their flags and administration setup).
+
+**Nobody is known to have asked for this tool, and no issuer has used it.** The sources above support the
+practice of rehearsing; that a scripted harness is what issuers want is our argument, not a finding.
+
+**What is new and what is not.** The controls are stock OpenZeppelin contracts and nothing new goes on-chain.
+The new part is the rehearsal: scripted incidents against Wizard output, a ledger deadline per control, proof
+that the attacker's next move is rejected, and findings such as one key queueing four controls.
 
 ## Check it quickly
 
 | To check | Do this | Needs |
 |---|---|---|
-| It builds and runs | `npm install` then `npm run demo:sim` (all three drills, in memory, labelled SIMULATED) | Node.js 22.13+ |
-| The tests | `npm test` (298 pass, 1 skipped) and `npm run typecheck` | Node.js 22.13+ |
-| It ran on Stellar testnet | Open the reports: [stolen-tokens](reports/evidence/stolen-tokens.md), [lost-key](reports/evidence/lost-key.md), [emergency-halt](reports/evidence/emergency-halt.md). Every transaction links to stellar.expert | a browser |
-| It runs live for you | `npm run demo` provisions your own token on testnet and drills it | [How to run](#how-to-run) and [prerequisites](#install) |
+| It builds and runs | `npm ci`, then `npm run demo:sim` (all drills in memory, labelled SIMULATED) | Node.js 22.13+ |
+| Tests | `npm test` and `npm run typecheck`; [CI](.github/workflows/ci.yml) runs them on Linux and Windows | Node.js 22.13+ |
+| It ran on Stellar testnet | Reports with stellar.expert links: [stolen-tokens](reports/evidence/stolen-tokens.md), [lost-key](reports/evidence/lost-key.md), [emergency-halt](reports/evidence/emergency-halt.md) | a browser |
+| It runs on a token it did not create | [reports/evidence/second-deployment](reports/evidence/second-deployment/) and [docs/second-deployment.html](docs/second-deployment.html) | a browser |
+| It runs live for you | `npm run demo` provisions your own token on testnet and drills it | [How to run](#how-to-run) |
 
-**Measured on testnet (2026-12-20):** all three drills passed, each reaching containment **2 ledgers
-(about 10 seconds)** after the incident. In `stolen-tokens` the forced return landed after 1 ledger and
-the last lock after 2. This is time to contain, not the length of the whole drill. The responder is a
-script watching for the incident, so no human reaction time is included. A rerun on 2026-12-22 from a
-clean clone, on a [freshly provisioned token](https://stellar.expert/explorer/testnet/contract/CBFARYSFPIX4SEUGS3YIYE342PN2HJEZD6DGZTNNO26MZ44LZEAOBCNY),
-also passed 3/3 at 2 ledgers.
+## Results
 
-## What it does, and who it is for
+| Testnet run | stolen-tokens | lost-key | emergency-halt |
+|---|---|---|---|
+| Token made by `provision` ([report](docs/index.html)) | PASS, contained in 2 ledgers (10 s) | PASS, contained in 2 ledgers (10 s) | PASS, contained in 2 ledgers (10 s) |
+| Token made by hand, shared operations key ([report](docs/second-deployment.html)) | PASS, contained in 4 ledgers (20 s) | PASS, contained in 2 ledgers (10 s) | PASS, contained in 2 ledgers (10 s) |
 
-Teams that issue a regulated token with the
-[OpenZeppelin RWA Wizard](https://openzeppelin.com/news/rwa-wizard-issue-regulated-real-world-assets-on-stellar) get incident controls: address
-freeze, partial token freeze, forced transfer, identity and balance recovery, and pause. Having those
-controls is not the same as knowing they work during an incident, with the right signer, fast enough.
-Issuer Fire Drill turns that question into a repeatable test.
+Reliability: `npm run demo` was run six times in a row on 2026-12-23 and passed 18 of 18 drills.
 
-It is for engineering teams who issued, or are about to issue, a token with the OZ RWA Wizard and need
-to re-prove their incident response after every contract or configuration change. A drill answers
-questions that reading the role table does not:
+A drill that fails looks like this: with the Pauser role pointed at a key that does not hold it,
+[`emergency-halt` fails](docs/failed-drill.html) with `Unauthorized`, the drained 900 tokens stay with the
+exploiter, and the report says which role to grant.
 
-- Is each control's role assigned to a key the team can actually sign with?
-- Does containment land within the bound the team promises, or does one key become a queue?
-- After containment, is the attacker's next move really rejected, and with which contract error?
+Times are from the incident's ledger to the last containment control. A script responds, so no human approval
+or signing delay is included: treat them as the floor, not what a team would achieve.
 
-The exit code is non-zero when a drill fails, so the same run can gate a CI pipeline.
-
-**What is new here, and what is not.** The freeze, pause, forced-transfer and recovery controls are stock
-OpenZeppelin contracts; this project adds nothing on-chain. It adds the rehearsal around them: scripted
-incidents, a watcher that reacts to the token's events, a ledger deadline per control, checks that the
-attacker is now blocked, and a report that records who signed what. No issuer has used it yet, so the
-need for it is our argument, not a measured result.
-
-| Playbook | Incident | Containment the drill proves |
-|---|---|---|
-| `stolen-tokens` | A holder signed a malicious approval; the attacker pulls 600 tokens to a mule wallet | Mule frozen, victim's remaining balance locked, stolen tokens clawed back with a forced transfer, attacker's next pull rejected |
-| `lost-key` | A holder's key leaks; the attacker moves 300 tokens out | Both wallets frozen; identity and balance recovered to a new wallet; stolen tokens returned; new wallet can transact |
-| `emergency-halt` | A compromised integration drains 900 tokens | Token paused; tokens seized back while paused; nobody can transfer; token resumes |
-
-| Control | Wizard role that signs it | Contract call |
-|---|---|---|
-| Address freeze / unfreeze | Freezer | `set_address_frozen` |
-| Partial token freeze | Partial-Freezer | `freeze_partial_tokens` |
-| Forced transfer | Forced-Transfer | `forced_transfer` |
-| Balance recovery | Recovery | `recover_balance` |
-| Identity recovery | Manager | `recover_identity` (identity registry) |
-| Pause / unpause | Pauser | `pause` / `unpause` |
-
-**What is simulated or mocked, honestly:**
-- The incident is staged by the drill itself: an attacker actor the drill controls sends the theft transaction on testnet. There is no real theft detection; the responder only watches the drill's own token.
-- Actor wallets are onboarded with the Wizard's development identity scaffolding (example identity contracts and an Ed25519 claim issuer the drill controls), not real KYC.
-- `--simulate` / `npm run demo:sim` runs the same engine against an in-memory model of the OZ RWA token. Those reports are labelled SIMULATED on every page, contain no explorer links, and do not validate identity-claim signatures.
-- Testnet only. Nothing here is a compliance or regulatory claim.
-
-## Built at Stellar Hacks: Full Orbit
-
-- Event: Stellar Hacks: Full Orbit (DoraHacks), December 2026. Built during the event window; the first
-  commit is dated 2026-12-17.
-- Focus: the asset-issuance and stablecoin stack (OpenZeppelin RWA Wizard tokens on Soroban) and
-  developer tooling. The event has one open prize pool and no tracks.
-- Team: bitnormie01.
-- AI assistance: Claude Code wrote the design, plans and most of the build; OpenAI Codex did the
-  provisioning, testnet deployment and demo; Claude Code did the final submission pass. The git history
-  shows which commit came from which. They followed a build-system workflow kit (MIT) that is not part of
-  the product; its notice travels with the recorder code in `demo/`.
-- Repository: https://github.com/bitnormie01/issuer-fire-drill
-
-## Install
+## How to run
 
 Requirements:
 
-| For | Needs | Check |
-|---|---|---|
-| Offline drills, tests | Node.js 22.13 or later, npm 10 | `node --version` |
-| Live testnet drills | Stellar CLI 30.0.1 or later | `stellar --version` |
-| Live testnet drills | Rust (stable) with the `wasm32v1-none` target | `rustup target list --installed` |
-| Live testnet drills | bash: Git Bash on Windows, system bash elsewhere | `bash --version` |
-| Live testnet drills | A native linker for Rust: Visual Studio Build Tools with the C++ workload on Windows, Xcode command line tools on macOS, `build-essential` (or equivalent) on Linux | `cargo --version`, then any `cargo build` |
+| For | Needs |
+|---|---|
+| Offline drills, tests, report | Node.js 22.13 or later, npm 10 |
+| Live testnet drills | also: Stellar CLI 30.0.1+, Rust with `wasm32v1-none`, bash (Git Bash on Windows), a native linker (Visual Studio C++ Build Tools, Xcode command line tools or `build-essential`) |
 
 ```
 git clone https://github.com/bitnormie01/issuer-fire-drill.git
 cd issuer-fire-drill
-npm install
+npm ci
+npm run demo
 ```
 
-On Windows the drill runs the Wizard's scripts with `C:\Program Files\Git\bin\bash.exe`. Set
-`FIRE_DRILL_BASH` to another bash path if yours lives elsewhere. Plain `bash` on Windows is WSL, which
-cannot see your Windows Stellar CLI. Add the Rust target with `rustup target add wasm32v1-none`, and make
-sure `stellar` is on your `PATH`.
+`npm run demo` creates new Friendbot-funded keys in the git-ignored `.drill/`, generates and deploys a token
+with the Wizard CLI, and runs all three drills. The first run compiles the contracts and takes several
+minutes; later runs reuse the deployment. No environment variable is needed. The offline version is
+`npm run demo:sim`.
 
-The live path was last checked on 2026-12-22 from a clean clone on Windows 11 (Stellar CLI 30.0.1, Rust
-1.95.0, Node.js 22.21.0): `npm run demo` passed all three drills in about 8 minutes. We have not run it
-on macOS or Linux.
+On Windows the Wizard scripts run with `C:\Program Files\Git\bin\bash.exe`; set `FIRE_DRILL_BASH` if yours is
+elsewhere. The live path has been run on Windows 11 only.
 
-## Usage
+Every run writes Markdown, JSON and a visual `report.html` under `reports/runs/`. `npm run report` rebuilds
+the committed sample page from `reports/evidence/`, and accepts `--from <dir> --out <file.html>`.
 
-Run one playbook offline and keep its report under a stable name:
+## Drill your own deployment
 
-```
-npm run fire-drill -- run stolen-tokens --simulate --report-dir my-reports
-```
-
-Provision your own drill token on testnet, then run every playbook against it. Pass `--deployment`:
-the default, `drill.deployment.json`, is the committed record of our deployment, and `provision` refuses
-to overwrite it.
+You need a testnet deployment made with the Wizard **with identity support**
+(`--include-identity-support`), built and deployed with its own `scripts/build.sh` and `scripts/deploy.sh`,
+and the secret keys of its roles. Put them in a git-ignored env file (one key may hold several roles):
 
 ```
-npm run fire-drill -- provision --deployment my.deployment.json
-npm run fire-drill -- run all --deployment my.deployment.json
+FIRE_DRILL_ADMIN_SECRET=S...
+FIRE_DRILL_MANAGER_SECRET=S...
+FIRE_DRILL_MINTER_SECRET=S...
+FIRE_DRILL_FREEZER_SECRET=S...
+FIRE_DRILL_PARTIAL_FREEZER_SECRET=S...
+FIRE_DRILL_FORCED_TRANSFER_SECRET=S...
+FIRE_DRILL_RECOVERY_SECRET=S...
+FIRE_DRILL_PAUSER_SECRET=S...
 ```
 
-`run` without `--simulate` needs the secret keys of the deployment you point it at. Ours are not in the
-repository, so `npm run fire-drill -- run all` on a fresh clone stops with `missing secret`.
+```
+npm run fire-drill -- attach --project path/to/your/wizard-project --env my.env --deployment my.deployment.json
+npm run fire-drill -- run all --deployment my.deployment.json --env my.env
+```
 
-To drill your own testnet Wizard deployment, write a deployment file by hand (same shape as
-`drill.deployment.json`, with your role addresses and the environment variable names that hold their
-keys) and an env file holding those keys, kept out of git, then pass both with `--deployment` and `--env`.
-This needs a Wizard deployment with the development identity support and a claim-signing key you
-control. We have only run the drills against deployments made by `provision`.
+`attach` changes your token: it uploads an example claim issuer, adds it to your trusted issuers and generates
+its signing key into your env file. That is what lets the drill onboard its own test wallets. **Use a
+rehearsal copy, not a token real people hold.** A drill mints, moves, freezes and pauses.
 
-Use it in CI: the command exits 0 only when every drill passes, so a broken role assignment or a slow
-control fails the build.
+We ran this path on a second testnet deployment that `provision` did not create ("Harbor Note", with one
+operations key holding minter, freezer, partial-freezer, forced-transfer and recovery). All drills passed,
+and the report showed what that key layout costs: controls queue behind each other, and in `lost-key` the last
+one landed on its limit. We made that deployment ourselves. It has not been tried on a third party's token.
 
-Write your own playbook as typed TypeScript. Actor names are checked at compile time. Save it under
-`src/playbooks/` and add it to `PLAYBOOKS` in `src/playbooks/index.ts` to run it from the CLI:
+**What stops it elsewhere:** a token without the Wizard's development identity contracts, real KYC claim
+issuers that you cannot add a test issuer beside, compliance modules that reject the drill's wallets (untested),
+multisig or hardware-wallet role keys (the drill needs the secret in an env var), and token decimals other
+than 7. Mainnet is refused.
+
+## The drills
+
+| Playbook | Staged incident | What the drill proves |
+|---|---|---|
+| `stolen-tokens` | A holder signed a malicious approval; 600 tokens are pulled to a mule | Mule frozen, victim's rest locked, tokens forced back, next pull rejected |
+| `lost-key` | A holder's key leaks; 300 tokens move out | Both wallets frozen; identity and balance recovered to a new wallet; tokens returned |
+| `emergency-halt` | A compromised integration drains 900 tokens | Token paused; tokens seized while paused; nobody can transfer; token resumes |
+
+| Control | Wizard role that signs | Contract call |
+|---|---|---|
+| Address freeze / unfreeze | Freezer | `set_address_frozen` |
+| Partial freeze | Partial-Freezer | `freeze_partial_tokens` |
+| Forced transfer | Forced-Transfer | `forced_transfer` |
+| Balance recovery | Recovery | `recover_balance` |
+| Identity recovery | Manager | `recover_identity` |
+| Pause / unpause | Pauser | `pause` / `unpause` |
+
+**Detection.** The responder is not told the victim, the mule or the amount. It alerts on any transfer of at
+least 200 tokens (`--alert-above`) and aims the controls at the sender, recipient and amount in that event.
+What it is told: the set of wallets this drill created, so that it can never act on anyone else's.
+
+**What is staged.** The theft is sent by an attacker the drill controls; a size threshold is not fraud
+detection; wallets are onboarded with the Wizard's development identity contracts and a claim issuer the
+drill controls, not KYC; `--simulate` runs an in-memory model that does not verify claim signatures.
+
+## Write a playbook
+
+Add a typed file under `src/playbooks/` and list it in `src/playbooks/index.ts`. Actor names are checked at
+compile time.
 
 ```ts
 import { definePlaybook, units } from '../core/playbook.js';
@@ -157,9 +161,9 @@ export const muleFreeze = definePlaybook({
     { name: 'holder', label: 'Token holder', onboard: true },
     { name: 'mule', label: 'Attacker mule', onboard: true },
   ],
-  setup: [{ kind: 'mint', to: 'holder', amount: units(100) }],
-  incident: { kind: 'transfer', from: 'holder', to: 'mule', amount: units(60) },
-  trigger: { kind: 'transferOut', from: 'holder', minAmount: units(50) },
+  setup: [{ kind: 'mint', to: 'holder', amount: units(500) }],
+  incident: { kind: 'transfer', from: 'holder', to: 'mule', amount: units(300) },
+  trigger: { kind: 'largeTransfer', sender: 'holder', recipient: 'mule' },
   contain: [{ id: 'freeze-mule', control: { kind: 'freeze', target: 'mule' }, within: 3 }],
   containedChecks: [{ kind: 'frozen', actor: 'mule', expected: true }],
   restore: [],
@@ -167,122 +171,66 @@ export const muleFreeze = definePlaybook({
 });
 ```
 
-## Commands / API reference
+## Commands
 
-All commands run through npm: `npm run fire-drill -- <command> [options]`.
+`npm run fire-drill -- <command>`. Exit codes: `0` all drills passed, `1` a drill failed, `2` usage,
+configuration or environment error, so it can gate a CI job.
 
 | Command | What it does |
 |---|---|
-| `list` | Lists the built-in playbooks |
-| `run <id\|all>` | Runs one playbook or all of them and writes a Markdown and a JSON report per playbook |
-| `provision` | Generates role keys, funds them with friendbot, runs the OZ RWA Wizard CLI 0.2.0, builds and deploys the token stack and a claim issuer on testnet, and writes the deployment file |
-| `demo` | Testnet: provisions `.drill/demo.deployment.json` if missing, then runs all. With `--simulate`: runs all offline |
-
-| Option | Applies to | Default |
-|---|---|---|
-| `--simulate` | `run`, `demo` | off (testnet) |
-| `--deployment <path>` | `run`, `provision` | `drill.deployment.json` |
-| `--env <path>` | `run`, `provision` | `.env.drill` |
-| `--report-dir <dir>` | `run` | `reports/runs/` with time-stamped names |
-| `--poll-ms <n>` | `run` | 1000 on testnet |
-| `--work-dir <dir>` | `provision` | `.drill` |
-| `--force` | `provision` | off (refuses to overwrite an existing env or deployment file) |
-
-Exit codes: `0` every drill passed, `1` a drill failed, `2` usage, configuration or environment error.
-
-Library entry points (TypeScript source, run with `tsx`):
-
-| Module | Exports |
-|---|---|
-| `src/core/playbook.ts` | `definePlaybook`, `units`, `formatUnits`, playbook types |
-| `src/engine/runner.ts` | `runDrill(ctx, playbook)` → `DrillResult` |
-| `src/chain/rpc-chain.ts` | `RpcChain`, the testnet `ChainPort` |
-| `src/sim/sim-chain.ts` | `SimChain`, `createSimEnvironment()` |
-| `src/report/write.ts` | `writeReport`, `resultToJson` |
-| `src/playbooks/index.ts` | `PLAYBOOKS`, `getPlaybook(id)` |
+| `list` | Lists the playbooks |
+| `run <id\|all>` | Runs drills. `--simulate`, `--deployment`, `--env`, `--report-dir`, `--poll-ms`, `--alert-above` |
+| `report` | Builds the visual page from result JSON. `--from`, `--out` |
+| `provision` | New keys, Wizard generate, build, deploy and claim issuer on testnet |
+| `attach` | Prepares a deployment made elsewhere. `--project`, `--env`, `--deployment` |
+| `demo` | `provision` if needed, then `run all`; `--simulate` for offline |
 
 ## How it works
 
 ```
-provision:  role keys → friendbot (plus admin top-up) → Wizard config → rwa-wizard-cli generate → build.sh → deploy.sh
-            → deployment-manifest.json → claim issuer + trusted-issuer setup → drill.deployment.json
-
-run:        fresh actors (funded, identity onboarded) → setup (mint, approve)
-            → arm the watcher (getEvents on the token's transfer events)
-            → attacker sends the incident transaction
-            → watcher detects it → containment controls fire, each signed by its Wizard role key
-            → containment checks (state reads and simulated rejections) → optional restore phase
-            → report (Markdown + JSON; explorer links on live testnet runs only)
+run:  fresh wallets, funded and onboarded  ->  mint / approve  ->  watch transfer events
+      ->  attacker sends the theft  ->  alert  ->  controls fire, one queue per signing key
+      ->  checks: state reads and simulated transfers  ->  restore phase  ->  reports
 ```
 
-- **Ledger-bound assertions.** Containment steps are measured from the incident's ledger (default bound 3 ledgers, about 15 seconds on testnet). Restore steps are measured from the start of the restore phase.
-- **One signer, one queue.** Stellar accepts one pending transaction per source account. Controls signed by different role keys therefore run in parallel, and controls that share a key run in order. The report flags that contention: it is an operational finding (give each control its own key).
-- **Containment checks** read balances, freezes and pause state, and simulate the attacker's next move to prove it is rejected with the exact contract error (`AddressFrozen`, `InsufficientFreeTokens`, `EnforcedPause`).
-- **Engine behind a port.** The same engine runs against `RpcChain` (Stellar testnet RPC) or `SimChain`, an in-memory model of the OZ RWA token that mirrors its validation order and error codes.
-- **Testnet guard.** The drill refuses any deployment whose network passphrase is not the testnet passphrase.
+- Stellar accepts one pending transaction per account, so controls signed by one key run in turn; different
+  keys run in parallel.
+- Controls that run in parallel change state under each other. A resource fee quoted at simulation can then be
+  too small: a claw-back once failed on testnet this way (rent on an entry a parallel freeze had just created).
+  The drill now declares up to double the quoted resource fee (the unused part is refunded) and, if a
+  resource limit still fails, simulates again, resubmits once and says so in the report.
+- The same engine runs on `RpcChain` (testnet RPC) or `SimChain` (in-memory model of the OZ token).
 
-The [verified shipping deployment](drill.deployment.json) generated the stack with [OpenZeppelin RWA Wizard CLI 0.2.0](https://www.npmjs.com/package/@openzeppelin/rwa-wizard-cli/v/0.2.0).
-The stock controls come from [OpenZeppelin Stellar Contracts at `4114bb8e2d7f090bdd9f45731e0607071d5ecea2`](https://github.com/OpenZeppelin/stellar-contracts/tree/4114bb8e2d7f090bdd9f45731e0607071d5ecea2).
+Source: `src/engine` (scheduling, detection, checks), `src/chain` (RPC), `src/playbooks`, `src/report`,
+`src/provision`, `src/sim`.
 
-These are the contracts behind the committed reports, deployed on 2026-12-20:
+## Contracts
+
+The Wizard stack comes from [RWA Wizard CLI 0.2.0](https://www.npmjs.com/package/@openzeppelin/rwa-wizard-cli/v/0.2.0),
+with controls from [OpenZeppelin Stellar Contracts `4114bb8e`](https://github.com/OpenZeppelin/stellar-contracts/tree/4114bb8e2d7f090bdd9f45731e0607071d5ecea2).
+Behind the committed reports:
 
 | Contract | Stellar testnet ID |
 |---|---|
-| Token (FDT) | [CAFOEDTVFD3VTTKQDKN3TGVJQ7IPKFBCQTLSYJAESJDMLVNF7HW3PYUO](https://stellar.expert/explorer/testnet/contract/CAFOEDTVFD3VTTKQDKN3TGVJQ7IPKFBCQTLSYJAESJDMLVNF7HW3PYUO) |
-| Identity registry storage | [CATGM72CFMDIPWBBNURSCM334YKJ3GI4CIKDAWACULSOGTO6YEAPMZ3S](https://stellar.expert/explorer/testnet/contract/CATGM72CFMDIPWBBNURSCM334YKJ3GI4CIKDAWACULSOGTO6YEAPMZ3S) |
-| Identity verifier | [CBDC3JXTH6EIDUSIOR3EX3AXAODDKIBE7VO45FJENIMIUBYRDSJ5VQVD](https://stellar.expert/explorer/testnet/contract/CBDC3JXTH6EIDUSIOR3EX3AXAODDKIBE7VO45FJENIMIUBYRDSJ5VQVD) |
-| Claim topics and issuers | [CAEFZZB37AG25PALXOR5P4R5KUXPSAGRL5SNYLN2S52XTV5Y42RSQXTS](https://stellar.expert/explorer/testnet/contract/CAEFZZB37AG25PALXOR5P4R5KUXPSAGRL5SNYLN2S52XTV5Y42RSQXTS) |
-| Compliance | [CAZE5VRGUDB4PLIPE4ZVCHCPP3VLTKEQ545VYAYWSSHIXHAE6Z3UV25Y](https://stellar.expert/explorer/testnet/contract/CAZE5VRGUDB4PLIPE4ZVCHCPP3VLTKEQ545VYAYWSSHIXHAE6Z3UV25Y) |
-| Claim issuer | [CAHLTG36VZ4IXO5FCXIRCR53ALYOESTAQYA6PJUC2E3QQBGN35FRIHVT](https://stellar.expert/explorer/testnet/contract/CAHLTG36VZ4IXO5FCXIRCR53ALYOESTAQYA6PJUC2E3QQBGN35FRIHVT) |
+| Token (FDT) | [CA7MOKWB5UQNCOJ7FI46A64CRFWWPH4VQMOWU2O4DTTIVQCB77OJOAD3](https://stellar.expert/explorer/testnet/contract/CA7MOKWB5UQNCOJ7FI46A64CRFWWPH4VQMOWU2O4DTTIVQCB77OJOAD3) |
+| Identity registry storage | [CBRGJCCDMAKOXWAN6Z4WMBQR3JLETYJNGGVMLP2JES4QPQ2HL2DCGAWT](https://stellar.expert/explorer/testnet/contract/CBRGJCCDMAKOXWAN6Z4WMBQR3JLETYJNGGVMLP2JES4QPQ2HL2DCGAWT) |
+| Identity verifier | [CCK2GNYTBSVEPPBJINBUB4UZEUOA7PVFTCBRDWMFH6FPSPSH7RWUXPC5](https://stellar.expert/explorer/testnet/contract/CCK2GNYTBSVEPPBJINBUB4UZEUOA7PVFTCBRDWMFH6FPSPSH7RWUXPC5) |
+| Claim topics and issuers | [CD7E444OLLQPOLVBBBRY5OUUNQ6II3QM4P33OZPMBJFGY75C7BBJAN6M](https://stellar.expert/explorer/testnet/contract/CD7E444OLLQPOLVBBBRY5OUUNQ6II3QM4P33OZPMBJFGY75C7BBJAN6M) |
+| Compliance | [CCKKWFJCJ6KR55SV2UMGYSZ7IPCQRCEU6R7RIF3H3O4K4VFNQ5377JKU](https://stellar.expert/explorer/testnet/contract/CCKKWFJCJ6KR55SV2UMGYSZ7IPCQRCEU6R7RIF3H3O4K4VFNQ5377JKU) |
+| Claim issuer | [CANQFZYACXYD4WJ4WRJDFJKYSWQIK6Z3AB23DBDZN7MWAR3UKO34C2BN](https://stellar.expert/explorer/testnet/contract/CANQFZYACXYD4WJ4WRJDFJKYSWQIK6Z3AB23DBDZN7MWAR3UKO34C2BN) |
 
-Testnet is not an archive. On 2026-12-22 we extended these six contract instances to about late January
-2027 ([token extension](https://stellar.expert/explorer/testnet/tx/59663ebc1dbfff87eed2866f2a94953395ee0d48ad96e75be80d0376f01da500)).
-We extended their Wasm code entries to the same horizon
-([token code extension](https://stellar.expert/explorer/testnet/tx/a341bdfd41058023379cc4327e584d1aed1eb8c8f278ae826458e11725a604af)).
-Contract data entries (balances, freezes) were not extended; Stellar restores archived entries when they
-are next used. A testnet reset would erase everything; `npm run demo` recreates it.
+Second deployment token (HBN): [CAMXEN7RELWHU3NK7BURJNSTLFMZY2A6SOM6VVAZ7UHOFYKV7GM4ROG2](https://stellar.expert/explorer/testnet/contract/CAMXEN7RELWHU3NK7BURJNSTLFMZY2A6SOM6VVAZ7UHOFYKV7GM4ROG2).
 
-## How to run
+Instances and code were TTL-extended on 2026-12-23 by 1,500,000 ledgers (roughly 85 days). A testnet reset erases
+everything; `npm run demo` recreates it.
 
-1. Install Node.js 22.13 or later. For live testnet runs also install the rest of [Install](#install).
-2. `npm install`
-3. Start the demo:
+## Built at Stellar Hacks: Full Orbit
 
-```
-npm run demo
-```
-
-That provisions a fresh drill token on Stellar testnet with new Friendbot-funded keys and runs all three
-drills. The first run compiles the contracts, which takes several minutes. Deploying them currently costs
-about 12,000 testnet XLM, more than one Friendbot grant, so `provision` tops up its admin account with
-five more. Offline alternative, Node only: `npm run demo:sim`.
-
-You do not need to set any environment variable for either command.
-
-Environment variables (names only; values are generated by `provision` into a git-ignored env file and
-never committed):
-
-| Variable | Holds |
-|---|---|
-| `FIRE_DRILL_ADMIN_SECRET` | Admin role key (deploys the Wizard contracts) |
-| `FIRE_DRILL_MANAGER_SECRET` | Manager role key (identity registry, trusted issuers) |
-| `FIRE_DRILL_MINTER_SECRET` | Minter role key |
-| `FIRE_DRILL_FREEZER_SECRET` | Freezer role key |
-| `FIRE_DRILL_PARTIAL_FREEZER_SECRET` | Partial-Freezer role key |
-| `FIRE_DRILL_FORCED_TRANSFER_SECRET` | Forced-Transfer role key |
-| `FIRE_DRILL_RECOVERY_SECRET` | Recovery role key |
-| `FIRE_DRILL_PAUSER_SECRET` | Pauser role key |
-| `FIRE_DRILL_CLAIM_SIGNING_SECRET_HEX` | Ed25519 seed of the drill's development claim issuer |
-| `FIRE_DRILL_BASH` | Optional: path to bash, if not the default |
-
-Run the tests with `npm test`; type-check with `npm run typecheck`.
-
-## Roadmap
-
-- Known limits: testnet only; incidents are staged by the drill; onboarding uses the Wizard's development identity contracts; the simulator does not validate claim signatures; one token per deployment file; no hosted app (this is a CLI).
-- Next: compliance-module scenarios (transfer limits, country restrictions), a GitHub Action that runs the drills on every contract change, and playbooks that read a team's runbook format.
+Built during the event window (first commit 2026-12-17) by bitnormie01, with AI assistance: Claude Code and
+OpenAI Codex wrote most of the code; the git history shows which commit came from which. The project followed
+a build-system workflow kit (MIT) that is not part of the product.
 
 ## License
 
-MIT (see `LICENSE`). The OZ RWA Wizard CLI (AGPL-3.0) is invoked through `npx` at a pinned version and
-never vendored. The contracts it generates are MIT.
+MIT (see `LICENSE`). The RWA Wizard CLI (AGPL-3.0) is run through `npx` at a pinned version and never
+vendored; the contracts it generates are MIT.

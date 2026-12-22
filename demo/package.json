@@ -1,8 +1,0 @@
-{
-  "name": "real-product-demo",
-  "private": true,
-  "type": "module",
-  "scripts": {"speech":"node speech.mjs","record":"node record.mjs"},
-  "devDependencies": {"playwright":"1.66.1","qrcode":"1.5.4"},
-  "engines": {"node":">=22"}
-}

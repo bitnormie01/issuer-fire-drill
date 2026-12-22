@@ -34,6 +34,7 @@ describe('parseCli', () => {
       envPath: '.env.drill',
       reportDir: null,
       pollMs: null,
+      alertAbove: null,
     });
   });
 
@@ -60,6 +61,7 @@ describe('parseCli', () => {
       envPath: '.env.team',
       reportDir: 'reports/evidence',
       pollMs: 250,
+      alertAbove: null,
     });
   });
 
@@ -111,6 +113,6 @@ describe('parseCli', () => {
   it('rejects an unknown command', () => {
     const error = usageError(['deploy']);
     expect(error.name).toBe('CliUsageError');
-    expect(error.message).toBe('unknown command "deploy"; expected list, run, provision or demo (see --help)');
+    expect(error.message).toBe('unknown command "deploy"; expected list, run, report, provision, attach or demo (see --help)');
   });
 });

@@ -3,6 +3,8 @@ import { parseArgs } from 'node:util';
 export type CliCommand =
   | { kind: 'help' }
   | { kind: 'list' }
+  | { kind: 'attach'; projectDir: string; envPath: string; deploymentPath: string }
+  | { kind: 'report'; fromDir: string; outPath: string }
   | {
       kind: 'run';
       target: string;
@@ -11,6 +13,7 @@ export type CliCommand =
       envPath: string;
       reportDir: string | null;
       pollMs: number | null;
+      alertAbove: number | null;
     }
   | { kind: 'provision'; deploymentPath: string; envPath: string; workDir: string; force: boolean }
   | { kind: 'demo'; simulate: boolean; deploymentPath: string; envPath: string };
@@ -25,7 +28,11 @@ export class CliUsageError extends Error {
 const DEFAULT_DEPLOYMENT = 'drill.deployment.json';
 const DEFAULT_ENV = '.env.drill';
 const DEFAULT_WORK_DIR = '.drill';
-// The demo's own git-ignored pair (spec §12): never the committed drill.deployment.json or .env.drill.
+const ATTACHED_DEPLOYMENT = 'attached.deployment.json';
+// The committed testnet results and the static sample page built from them.
+const DEFAULT_REPORT_FROM = 'reports/evidence';
+const DEFAULT_REPORT_OUT = 'docs/index.html';
+// The demo's own git-ignored pair: never the committed drill.deployment.json or .env.drill.
 const DEMO_DEPLOYMENT = '.drill/demo.deployment.json';
 const DEMO_ENV = '.drill/demo.env';
 const POSITIVE_INTEGER = /^[1-9][0-9]*$/;
@@ -45,12 +52,12 @@ function noPositionals(command: string, positionals: readonly string[]): void {
   }
 }
 
-function pollMs(value: string | undefined): number | null {
+function positiveInteger(flag: string, value: string | undefined): number | null {
   if (value === undefined) {
     return null;
   }
   if (!POSITIVE_INTEGER.test(value)) {
-    throw new CliUsageError('--poll-ms must be a positive integer');
+    throw new CliUsageError(`${flag} must be a positive integer`);
   }
   return Number(value);
 }
@@ -66,6 +73,38 @@ export function parseCli(argv: readonly string[]): CliCommand {
       noPositionals('list', positionals);
       return { kind: 'list' };
     }
+    case 'report': {
+      const { values, positionals } = guarded(() =>
+        parseArgs({
+          args: rest,
+          options: { from: { type: 'string' }, out: { type: 'string' } },
+          strict: true,
+          allowPositionals: true,
+        }),
+      );
+      noPositionals('report', positionals);
+      return { kind: 'report', fromDir: values.from ?? DEFAULT_REPORT_FROM, outPath: values.out ?? DEFAULT_REPORT_OUT };
+    }
+    case 'attach': {
+      const { values, positionals } = guarded(() =>
+        parseArgs({
+          args: rest,
+          options: { project: { type: 'string' }, env: { type: 'string' }, deployment: { type: 'string' } },
+          strict: true,
+          allowPositionals: true,
+        }),
+      );
+      noPositionals('attach', positionals);
+      if (values.project === undefined) {
+        throw new CliUsageError('attach needs --project <your generated Wizard project folder>');
+      }
+      return {
+        kind: 'attach',
+        projectDir: values.project,
+        envPath: values.env ?? DEFAULT_ENV,
+        deploymentPath: values.deployment ?? ATTACHED_DEPLOYMENT,
+      };
+    }
     case 'run': {
       const { values, positionals } = guarded(() =>
         parseArgs({
@@ -76,6 +115,7 @@ export function parseCli(argv: readonly string[]): CliCommand {
             env: { type: 'string' },
             'report-dir': { type: 'string' },
             'poll-ms': { type: 'string' },
+            'alert-above': { type: 'string' },
           },
           strict: true,
           allowPositionals: true,
@@ -92,7 +132,8 @@ export function parseCli(argv: readonly string[]): CliCommand {
         deploymentPath: values.deployment ?? DEFAULT_DEPLOYMENT,
         envPath: values.env ?? DEFAULT_ENV,
         reportDir: values['report-dir'] ?? null,
-        pollMs: pollMs(values['poll-ms']),
+        pollMs: positiveInteger('--poll-ms', values['poll-ms']),
+        alertAbove: positiveInteger('--alert-above', values['alert-above']),
       };
     }
     case 'provision': {
@@ -126,6 +167,6 @@ export function parseCli(argv: readonly string[]): CliCommand {
       return { kind: 'demo', simulate: values.simulate ?? false, deploymentPath: DEMO_DEPLOYMENT, envPath: DEMO_ENV };
     }
     default:
-      throw new CliUsageError(`unknown command "${command}"; expected list, run, provision or demo (see --help)`);
+      throw new CliUsageError(`unknown command "${command}"; expected list, run, report, provision, attach or demo (see --help)`);
   }
 }

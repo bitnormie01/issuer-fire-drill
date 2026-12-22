@@ -75,7 +75,7 @@ function parseJson(text: string, file: string): unknown {
   }
 }
 
-// Spec §9 steps 1–8. The durable env file and disposable CLI store stay separate from public inputs and output.
+// The durable env file and disposable CLI store stay separate from public inputs and output.
 export async function provision(options: ProvisionOptions, deps: ProvisionDeps): Promise<Deployment> {
   const at = (relative: string): string => path.resolve(options.repoRoot, relative);
   const envFile = checkedPath(options.repoRoot, options.envPath, 'file');

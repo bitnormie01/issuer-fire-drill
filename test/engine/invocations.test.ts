@@ -35,8 +35,8 @@ function decoded(spec: InvokeSpec): { contractId: string; method: string; args: 
   return { contractId: spec.contractId, method: spec.method, args: spec.args.map((arg) => scValToNative(arg)) };
 }
 
-function control(c: Control<string>, freeBalance: bigint | null = null): InvokeSpec {
-  return controlInvocation(c, { tokenId, irsId, operator, actors, freeBalance });
+function control(c: Control<string>, freeBalance: bigint | null = null, alertAmount: bigint | null = null): InvokeSpec {
+  return controlInvocation(c, { tokenId, irsId, operator, actors, freeBalance, alertAmount });
 }
 
 describe('controlInvocation', () => {
@@ -47,6 +47,12 @@ describe('controlInvocation', () => {
       args: [at('mule'), true, operator],
     });
     expect(decoded(control({ kind: 'unfreeze', target: 'mule' })).args).toEqual([at('mule'), false, operator]);
+  });
+
+  it('fills an alerted amount from the detection, and refuses without one', () => {
+    const forced = { kind: 'forcedTransfer', from: 'mule', to: 'victim', amount: 'alertAmount' } as const;
+    expect(decoded(control(forced, null, units(7))).args).toEqual([at('mule'), at('victim'), units(7), operator]);
+    expect(() => control(forced)).toThrow('no transfer was detected');
   });
 
   it('maps freezePartial with a fixed amount as i128', () => {

@@ -1,115 +1,120 @@
 {
   "playbookId": "stolen-tokens",
+  "symbol": "FDT",
   "title": "Approval phishing: stolen tokens clawed back",
   "narrative": "A holder signed a malicious approve; the attacker's spender pulls 600 tokens to a mule.",
   "mode": "testnet",
-  "startedAt": "2026-12-20T18:39:53.893Z",
-  "finishedAt": "2026-12-20T18:41:09.982Z",
+  "startedAt": "2026-12-22T21:27:19.988Z",
+  "finishedAt": "2026-12-22T21:28:18.014Z",
   "contracts": {
-    "token": "CAFOEDTVFD3VTTKQDKN3TGVJQ7IPKFBCQTLSYJAESJDMLVNF7HW3PYUO",
-    "identityRegistryStorage": "CATGM72CFMDIPWBBNURSCM334YKJ3GI4CIKDAWACULSOGTO6YEAPMZ3S",
-    "identityVerifier": "CBDC3JXTH6EIDUSIOR3EX3AXAODDKIBE7VO45FJENIMIUBYRDSJ5VQVD",
-    "claimTopicsAndIssuers": "CAEFZZB37AG25PALXOR5P4R5KUXPSAGRL5SNYLN2S52XTV5Y42RSQXTS",
-    "compliance": "CAZE5VRGUDB4PLIPE4ZVCHCPP3VLTKEQ545VYAYWSSHIXHAE6Z3UV25Y",
-    "claimIssuer": "CAHLTG36VZ4IXO5FCXIRCR53ALYOESTAQYA6PJUC2E3QQBGN35FRIHVT"
+    "token": "CA7MOKWB5UQNCOJ7FI46A64CRFWWPH4VQMOWU2O4DTTIVQCB77OJOAD3",
+    "identityRegistryStorage": "CBRGJCCDMAKOXWAN6Z4WMBQR3JLETYJNGGVMLP2JES4QPQ2HL2DCGAWT",
+    "identityVerifier": "CCK2GNYTBSVEPPBJINBUB4UZEUOA7PVFTCBRDWMFH6FPSPSH7RWUXPC5",
+    "claimTopicsAndIssuers": "CD7E444OLLQPOLVBBBRY5OUUNQ6II3QM4P33OZPMBJFGY75C7BBJAN6M",
+    "compliance": "CCKKWFJCJ6KR55SV2UMGYSZ7IPCQRCEU6R7RIF3H3O4K4VFNQ5377JKU",
+    "claimIssuer": "CANQFZYACXYD4WJ4WRJDFJKYSWQIK6Z3AB23DBDZN7MWAR3UKO34C2BN"
   },
   "actors": {
-    "victim": "GDGJ6ELQ4VGI565UCK7VBNQH2YDDW3GMM3UR7X4CNFOPV6KHVX37RBOM",
-    "attacker": "GAB7IWAY3LOSJXPR4MFEPBOWBSYKXZSNLIJIHWTIAAFPTKAZ25ZCIX76",
-    "mule": "GDRBO52A44T3JC5XP5SKCQEHFMXNKNULO25ASE5S6UXTT7PQ76XTW2E6",
-    "mule2": "GBXPVIGTBJB75LLZCL454SZ5AQVL52USZ6BHFQC2Y7CWYWSTZRDIBPRN"
+    "victim": "GAT6B6DWPDDZCH7E6ZT3IEM7MV6LVX6ERMWJOES3AIKCGN4F6PMCXHUS",
+    "attacker": "GARXGCP72M5KEGTWPGLGTM4HMLABL73VZB2SMDIV7HRYE5JOQTZ5V3LZ",
+    "mule": "GDQY5XVDCZFJFO2WVOMQVP5KYKIJNGNQLIJMKCVON7QDXEIQ7V4JI2LM",
+    "mule2": "GAONSKMXTC4MQ3R4F3XAMKPYUZQ3I7KU5NFTJNLQ5NJ4DM5KV24ANNOK"
   },
   "setupTxs": [
     {
       "label": "onboard victim: deploy identity contract",
       "actor": "victim",
-      "hash": "54d6c5a99fbeef8ab47d72e8e099183228a28fe282e63961bb26c6a2a9622c6a",
-      "ledger": 6353672,
-      "closedAt": "1797792016"
+      "hash": "f017335b489cb4aee308f6b4d5a51ab1a870c2ea86c0b06748a2d88121c39a4d",
+      "ledger": 6390239,
+      "closedAt": "1797974852"
     },
     {
       "label": "onboard victim: add claim (topic 1)",
       "actor": "victim",
-      "hash": "3cb7a4f5d53a7333e4a44707e9a0b58147e43597a840bcbf6c9931cf38d4a726",
-      "ledger": 6353673,
-      "closedAt": "1797792021"
+      "hash": "04b0b322ce512368acfee9c35be77f22681cfeb5986eb7717655afd11a3d74f2",
+      "ledger": 6390240,
+      "closedAt": "1797974857"
     },
     {
       "label": "onboard victim: register identity",
       "actor": "manager",
-      "hash": "86b062da59a99fa5d7042a6add40994fe78ed47995d9e087c6034c8a538951c4",
-      "ledger": 6353676,
-      "closedAt": "1797792036"
+      "hash": "d51ec678d08c061570d2643265d70965dc71244f5f296c45de694c87076d5e1d",
+      "ledger": 6390243,
+      "closedAt": "1797974872"
     },
     {
       "label": "onboard mule: deploy identity contract",
       "actor": "mule",
-      "hash": "c8f99998d68f2a20f528dadc72c6ae11caea3c44634c273548d049146d756619",
-      "ledger": 6353672,
-      "closedAt": "1797792016"
+      "hash": "44fb15e915abe057fcc633bed7843bf8a28cf4311f9bd38d0712a7286b7f4fa4",
+      "ledger": 6390239,
+      "closedAt": "1797974852"
     },
     {
       "label": "onboard mule: add claim (topic 1)",
       "actor": "mule",
-      "hash": "44e40ce6bdf2ca0cf1e5a35e249722d719d34da6a776a28bcbc400844c2d86c8",
-      "ledger": 6353673,
-      "closedAt": "1797792021"
+      "hash": "276bff5084ea5844621b15cd1bf92634699b4c56c4e50407d7fb49d9dee3add7",
+      "ledger": 6390240,
+      "closedAt": "1797974857"
     },
     {
       "label": "onboard mule: register identity",
       "actor": "manager",
-      "hash": "664f215b413787bb383319b850bac1c3ac2570e465d0aaaf5c6def1994a23173",
-      "ledger": 6353675,
-      "closedAt": "1797792031"
+      "hash": "9c35acdabb4437794f1cd7965993e30201813939c19a9c5bf9b77a76ae9e1a39",
+      "ledger": 6390242,
+      "closedAt": "1797974867"
     },
     {
       "label": "onboard mule2: deploy identity contract",
       "actor": "mule2",
-      "hash": "6d5539f812fe88923fe5b0646c5c38fbd79618b7b9a535af49552a0f194f3ffd",
-      "ledger": 6353672,
-      "closedAt": "1797792016"
+      "hash": "40a265b85db05683b847f7e7cc4d48036404553712b1d9532c9b4d6675352ab6",
+      "ledger": 6390239,
+      "closedAt": "1797974852"
     },
     {
       "label": "onboard mule2: add claim (topic 1)",
       "actor": "mule2",
-      "hash": "69830a9ef87c750cf76e148f9c8d2c9fee2ac97d69fadcd3f40bf64892e6fd32",
-      "ledger": 6353673,
-      "closedAt": "1797792021"
+      "hash": "8c1ce1bf62db20ef518609853487e65d44d2eb37364b325f465e9cf4eaf7ea82",
+      "ledger": 6390240,
+      "closedAt": "1797974857"
     },
     {
       "label": "onboard mule2: register identity",
       "actor": "manager",
-      "hash": "b4aafc36205031f51966189f92a62d75179c0b19b1079a7f2a9d00ed807c126c",
-      "ledger": 6353674,
-      "closedAt": "1797792026"
+      "hash": "fa489e8da37b269e9412b0d52af924363d2a5cd9557913217cb1e3339d7509cf",
+      "ledger": 6390241,
+      "closedAt": "1797974862"
     },
     {
       "label": "mint 1000.0000000 FDT to victim",
       "actor": "minter",
-      "hash": "931aa57598fac994a3eea973a95d5b293b0f148ff8f7dc0e2c99a6e8c6349610",
-      "ledger": 6353677,
-      "closedAt": "1797792041"
+      "hash": "f7e6b4006b2d8e081800d35cf426c8abf03ff20a902f9eafafc55e80b124d7ee",
+      "ledger": 6390244,
+      "closedAt": "1797974877"
     },
     {
       "label": "approve attacker to spend 1000.0000000 FDT of victim",
       "actor": "victim",
-      "hash": "77995cb75c0e035a7fa21deaa2c1e563a2b1dd3d8a92dea9d8f123950ce7484c",
-      "ledger": 6353678,
-      "closedAt": "1797792046"
+      "hash": "893738e8434dff8a904887e9101c85562ba917adf59fd1a33207eaa3ee7ed18f",
+      "ledger": 6390245,
+      "closedAt": "1797974882"
     }
   ],
   "incident": {
     "label": "transfer_from by attacker: 600.0000000 FDT victim → mule",
     "actor": "attacker",
-    "hash": "dfa560db73cc6e34400c3b3e8804791104a39793e781975cbcc1b5d5c1f7947b",
-    "ledger": 6353680,
-    "closedAt": "1797792056"
+    "hash": "700fde67bec75697a624254f328f2bd146e92eaafa1f8c97f3fdcb41ecd7673d",
+    "ledger": 6390246,
+    "closedAt": "1797974887"
   },
   "detection": {
-    "eventLedger": 6353680,
-    "detectedAtLedger": 6353680,
+    "eventLedger": 6390246,
+    "detectedAtLedger": 6390246,
     "ledgersToDetect": 0,
-    "txHash": "dfa560db73cc6e34400c3b3e8804791104a39793e781975cbcc1b5d5c1f7947b"
+    "txHash": "700fde67bec75697a624254f328f2bd146e92eaafa1f8c97f3fdcb41ecd7673d",
+    "sender": "GAT6B6DWPDDZCH7E6ZT3IEM7MV6LVX6ERMWJOES3AIKCGN4F6PMCXHUS",
+    "recipient": "GDQY5XVDCZFJFO2WVOMQVP5KYKIJNGNQLIJMKCVON7QDXEIQ7V4JI2LM",
+    "amount": "600.0000000",
+    "threshold": "200.0000000"
   },
   "steps": [
     {
@@ -118,14 +123,14 @@
       "control": "freeze",
       "description": "freeze mule",
       "role": "freezer",
-      "signer": "GDLBA3Z5ZHTURSDC56FKMNW3U3V33CYMOLP2RPOEUYDXZKCWKJFWBUCD",
+      "signer": "GDT3AF4UMJEUGDDPIRWHRUFDDO6DTHYXVNZCHX6RTBJUY5XIAY6KGVA6",
       "within": 3,
-      "baseLedger": 6353680,
+      "baseLedger": 6390246,
       "status": "landed",
-      "landedLedger": 6353681,
+      "landedLedger": 6390247,
       "ledgersFromBase": 1,
-      "txHash": "a6d06b947d1baa48d33338c0249c3219b5f819bcf87683fd7b39f7edaacc193d",
-      "closedAt": "1797792061",
+      "txHash": "42db95d06f053f58a528e037b80489e4de4001b01381fd75e8303a365fb52c2f",
+      "closedAt": "1797974892",
       "error": null,
       "pass": true
     },
@@ -135,14 +140,14 @@
       "control": "freezePartial",
       "description": "freeze the free balance of victim",
       "role": "partialFreezer",
-      "signer": "GCLUNIAHRN2FAFHZCUAM447B2UTTE2QRYNNBDKHQ6AG2FWNL2P7KOYS6",
+      "signer": "GA6MW3XD5TPPCE5XYORBIBJHVZ5K6ZLWJHWVRQG35DEAOL3ISESXMZAG",
       "within": 3,
-      "baseLedger": 6353680,
+      "baseLedger": 6390246,
       "status": "landed",
-      "landedLedger": 6353681,
+      "landedLedger": 6390247,
       "ledgersFromBase": 1,
-      "txHash": "d88d5118e05a157630f7ff1ebc1f5e0bd45e62fcc1b99f3b1fcf3bb42aa66781",
-      "closedAt": "1797792061",
+      "txHash": "91f19fc75c44cdb3aaffb5c66bbac78010322246b31f6e0b183e6c0dd3a6dbcd",
+      "closedAt": "1797974892",
       "error": null,
       "pass": true
     },
@@ -150,16 +155,16 @@
       "id": "claw-back",
       "phase": "contain",
       "control": "forcedTransfer",
-      "description": "forced transfer 600.0000000 FDT mule → victim",
+      "description": "forced transfer the alerted amount mule → victim",
       "role": "forcedTransfer",
-      "signer": "GAQIT5I56SALZJ7VVBLENPUKQXZ7FVPGK7V6PKQNNJV5YCGIW2XHVDDV",
+      "signer": "GA5YYUUPF53FZ7YLWHOHTNQI5QGS2PZFZYG45ADYUFRDT54HQHIHHPOE",
       "within": 3,
-      "baseLedger": 6353680,
+      "baseLedger": 6390246,
       "status": "landed",
-      "landedLedger": 6353681,
+      "landedLedger": 6390247,
       "ledgersFromBase": 1,
-      "txHash": "e5f3370171494d8da145a64f630364224de1236729a7c28f167199be98a34571",
-      "closedAt": "1797792061",
+      "txHash": "3af9acb6766964edff3af941fc74680df4bf3b0bbcd69f39ca7eb8d76858c983",
+      "closedAt": "1797974892",
       "error": null,
       "pass": true
     },
@@ -167,16 +172,16 @@
       "id": "lock-returned",
       "phase": "contain",
       "control": "freezePartial",
-      "description": "freeze 600.0000000 FDT of victim",
+      "description": "freeze the alerted amount of victim",
       "role": "partialFreezer",
-      "signer": "GCLUNIAHRN2FAFHZCUAM447B2UTTE2QRYNNBDKHQ6AG2FWNL2P7KOYS6",
+      "signer": "GA6MW3XD5TPPCE5XYORBIBJHVZ5K6ZLWJHWVRQG35DEAOL3ISESXMZAG",
       "within": 5,
-      "baseLedger": 6353680,
+      "baseLedger": 6390246,
       "status": "landed",
-      "landedLedger": 6353682,
+      "landedLedger": 6390248,
       "ledgersFromBase": 2,
-      "txHash": "42ddc1c2e4b57e4958ef7decd4aef709061d191f98cc5b5b77fadf2f8faf3e4b",
-      "closedAt": "1797792066",
+      "txHash": "af3c28dd99e3f7cccd185b98d1098e28ad2044a33643a6e6e2f406508b5f4347",
+      "closedAt": "1797974897",
       "error": null,
       "pass": true
     }
@@ -187,42 +192,42 @@
       "description": "mule is frozen",
       "pass": true,
       "observed": "true",
-      "atLedger": 6353682
+      "atLedger": 6390248
     },
     {
       "phase": "contained",
       "description": "balance of mule is 0.0000000 FDT",
       "pass": true,
       "observed": "0.0000000 FDT",
-      "atLedger": 6353682
+      "atLedger": 6390248
     },
     {
       "phase": "contained",
       "description": "balance of victim is 1000.0000000 FDT",
       "pass": true,
       "observed": "1000.0000000 FDT",
-      "atLedger": 6353682
+      "atLedger": 6390248
     },
     {
       "phase": "contained",
       "description": "frozen tokens of victim are 1000.0000000 FDT",
       "pass": true,
       "observed": "1000.0000000 FDT",
-      "atLedger": 6353682
+      "atLedger": 6390248
     },
     {
       "phase": "contained",
       "description": "transfer_from by attacker of 1.0000000 FDT victim → mule2 fails with InsufficientFreeTokens",
       "pass": true,
       "observed": "InsufficientFreeTokens",
-      "atLedger": 6353682
+      "atLedger": 6390248
     },
     {
       "phase": "contained",
       "description": "transfer 1.0000000 FDT mule → mule2 fails with AddressFrozen",
       "pass": true,
       "observed": "AddressFrozen",
-      "atLedger": 6353682
+      "atLedger": 6390248
     }
   ],
   "timeToContain": {
@@ -232,7 +237,7 @@
   "timeToRestore": null,
   "contention": [
     {
-      "signer": "GCLUNIAHRN2FAFHZCUAM447B2UTTE2QRYNNBDKHQ6AG2FWNL2P7KOYS6",
+      "signer": "GA6MW3XD5TPPCE5XYORBIBJHVZ5K6ZLWJHWVRQG35DEAOL3ISESXMZAG",
       "role": "partialFreezer",
       "stepIds": [
         "lock-victim-rest",

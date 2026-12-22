@@ -1,0 +1,305 @@
+{
+  "playbookId": "lost-key",
+  "symbol": "HBN",
+  "title": "Leaked key: freeze, recover identity and balance",
+  "narrative": "A holder's key leaks; the attacker moves 300 tokens to a mule. The issuer freezes both wallets, moves the holder's identity and balance to a new wallet, and returns the stolen tokens.",
+  "mode": "testnet",
+  "startedAt": "2026-12-22T21:10:22.663Z",
+  "finishedAt": "2026-12-22T21:11:37.744Z",
+  "contracts": {
+    "token": "CAMXEN7RELWHU3NK7BURJNSTLFMZY2A6SOM6VVAZ7UHOFYKV7GM4ROG2",
+    "identityRegistryStorage": "CBUQA66TXCCPF6KO5JAEK26AEMGWQ4CFKZUPZSJZGJUC6GRXK2DNC2AR",
+    "identityVerifier": "CBBLLZYBBYZ4CLEYYHDEININSIQXX6CTVTMIDI3KVWZBPPNB343LAIWW",
+    "claimTopicsAndIssuers": "CDXWPFLOOJWLVEGQPPJVGQJLOWHNQUQGPIJZX5RROK7VZ3P6P5MFQNQ5",
+    "compliance": "CDBUWJWIVR62XPH7OSF5FTV4SSDA4MWZEWNR43RSZWB6JTEQ3GJCDAI3",
+    "claimIssuer": "CAPCL2XAZZ2CLS4INGYJ5G4R2JW35H5ZZ4TRU3XFZ52GNHPRCV6VM62D"
+  },
+  "actors": {
+    "holder": "GBWFJXHHF55NIOOB5D2CX3THAYUUAIIFWPQ7MZWZF2FURBVNDIMJ73YH",
+    "holderNew": "GBBVHHNDRFBCUNBYE7WFDESVLIJJK4YCKLEBMLTFA7QECO7L3ZXHBPVW",
+    "mule": "GDM7CBQ4YM4ECY7Z5E243AY62WPJPCD6AENWA5EG7RSX4XI3S6T4ZUMY",
+    "mule2": "GCWGDR6QSVQSHLJK7UOEQXUE373WMWEUGEIMTT7BCLA6GKLR626XLLHZ"
+  },
+  "setupTxs": [
+    {
+      "label": "onboard holder: deploy identity contract",
+      "actor": "holder",
+      "hash": "adc188512ca7ab2beaa309079bbe12703f8d273c4f03766a303dd1bb7930f944",
+      "ledger": 6390035,
+      "closedAt": "1797973832"
+    },
+    {
+      "label": "onboard holder: add claim (topic 1)",
+      "actor": "holder",
+      "hash": "288b6c7d3b4b7cb614e1c01f37f6b4ca43d7b787d1bc9fc6ce518e63e8590a47",
+      "ledger": 6390036,
+      "closedAt": "1797973837"
+    },
+    {
+      "label": "onboard holder: register identity",
+      "actor": "manager",
+      "hash": "ca384d702e5295e25291f4158f790c2ed2d013b3da9933239968440e54858859",
+      "ledger": 6390038,
+      "closedAt": "1797973847"
+    },
+    {
+      "label": "onboard mule: deploy identity contract",
+      "actor": "mule",
+      "hash": "c6f4b1c9541e991c18276e6ba2ec2f2ab2e4ef4c315fa9dec9585f66905437db",
+      "ledger": 6390035,
+      "closedAt": "1797973832"
+    },
+    {
+      "label": "onboard mule: add claim (topic 1)",
+      "actor": "mule",
+      "hash": "17aabe7c920fcaad892abb294c66204d1c9d08d1f5ca1642bc08cbc534c248f7",
+      "ledger": 6390036,
+      "closedAt": "1797973837"
+    },
+    {
+      "label": "onboard mule: register identity",
+      "actor": "manager",
+      "hash": "387c6ad10ffd51d85db83d479f258e5a7735ba09de896c85664540d248086fc9",
+      "ledger": 6390039,
+      "closedAt": "1797973852"
+    },
+    {
+      "label": "onboard mule2: deploy identity contract",
+      "actor": "mule2",
+      "hash": "d5f08e2744194f96d8737c7dfae3ce095d49cc6b403e94dac0ac11daa45be009",
+      "ledger": 6390035,
+      "closedAt": "1797973832"
+    },
+    {
+      "label": "onboard mule2: add claim (topic 1)",
+      "actor": "mule2",
+      "hash": "811d87c6f0dee31a8d6a2fdb69dc7e6df50f7534160b0baa399bf9cbce4df2df",
+      "ledger": 6390036,
+      "closedAt": "1797973837"
+    },
+    {
+      "label": "onboard mule2: register identity",
+      "actor": "manager",
+      "hash": "39d94da0cebf6eae4d2320e9cb8f56529c0f5192ba59f8a8afabd076b9f63045",
+      "ledger": 6390037,
+      "closedAt": "1797973842"
+    },
+    {
+      "label": "mint 1000.0000000 HBN to holder",
+      "actor": "minter",
+      "hash": "797b8349c75e4ac43d82ecbabcad97679c8d7144dd21f30920b40bdb5ddca5db",
+      "ledger": 6390040,
+      "closedAt": "1797973857"
+    }
+  ],
+  "incident": {
+    "label": "transfer 300.0000000 HBN holder → mule",
+    "actor": "holder",
+    "hash": "412fd92516e722fb204f6ba81d300abf4c68a2a5e071f5a058a244624249adbd",
+    "ledger": 6390041,
+    "closedAt": "1797973862"
+  },
+  "detection": {
+    "eventLedger": 6390041,
+    "detectedAtLedger": 6390041,
+    "ledgersToDetect": 0,
+    "txHash": "412fd92516e722fb204f6ba81d300abf4c68a2a5e071f5a058a244624249adbd",
+    "sender": "GBWFJXHHF55NIOOB5D2CX3THAYUUAIIFWPQ7MZWZF2FURBVNDIMJ73YH",
+    "recipient": "GDM7CBQ4YM4ECY7Z5E243AY62WPJPCD6AENWA5EG7RSX4XI3S6T4ZUMY",
+    "amount": "300.0000000",
+    "threshold": "200.0000000"
+  },
+  "steps": [
+    {
+      "id": "freeze-holder",
+      "phase": "contain",
+      "control": "freeze",
+      "description": "freeze holder",
+      "role": "freezer",
+      "signer": "GDFPVFNROYL6WQCAA7K24LHQU5IK2YVB3PMYKQ7OLISCCO3YLVW5SPHC",
+      "within": 3,
+      "baseLedger": 6390041,
+      "status": "landed",
+      "landedLedger": 6390042,
+      "ledgersFromBase": 1,
+      "txHash": "bf933868add3370a933c8add29bd1d3c4be60c0588a7b8f67ea5c35869b8cac0",
+      "closedAt": "1797973867",
+      "error": null,
+      "pass": true
+    },
+    {
+      "id": "freeze-mule",
+      "phase": "contain",
+      "control": "freeze",
+      "description": "freeze mule",
+      "role": "freezer",
+      "signer": "GDFPVFNROYL6WQCAA7K24LHQU5IK2YVB3PMYKQ7OLISCCO3YLVW5SPHC",
+      "within": 5,
+      "baseLedger": 6390041,
+      "status": "landed",
+      "landedLedger": 6390043,
+      "ledgersFromBase": 2,
+      "txHash": "bf6b324d3b8510c628f882becbe3d064272b83a1ca19b7bc3450b067c13d6bc8",
+      "closedAt": "1797973872",
+      "error": null,
+      "pass": true
+    },
+    {
+      "id": "move-identity",
+      "phase": "restore",
+      "control": "recoverIdentity",
+      "description": "recover identity holder → holderNew",
+      "role": "manager",
+      "signer": "GAZWFUKXESLO7I3XVCBNF5F2HBFK7QDLUFUQ7VTHLLIQQ2CGKOFU5H6T",
+      "within": 3,
+      "baseLedger": 6390043,
+      "status": "landed",
+      "landedLedger": 6390045,
+      "ledgersFromBase": 2,
+      "txHash": "11c249e0ac99643c07e133a06cb763a8c54be5e4b45221c4527486ef0788ae76",
+      "closedAt": "1797973882",
+      "error": null,
+      "pass": true
+    },
+    {
+      "id": "move-balance",
+      "phase": "restore",
+      "control": "recoverBalance",
+      "description": "recover balance holder → holderNew",
+      "role": "recovery",
+      "signer": "GDFPVFNROYL6WQCAA7K24LHQU5IK2YVB3PMYKQ7OLISCCO3YLVW5SPHC",
+      "within": 5,
+      "baseLedger": 6390043,
+      "status": "landed",
+      "landedLedger": 6390046,
+      "ledgersFromBase": 3,
+      "txHash": "4a876342641323b9dacbd45afe1255b8dc6e532b2c407b860d2354dcdf969f76",
+      "closedAt": "1797973887",
+      "error": null,
+      "pass": true
+    },
+    {
+      "id": "unfreeze-new",
+      "phase": "restore",
+      "control": "unfreeze",
+      "description": "unfreeze holderNew",
+      "role": "freezer",
+      "signer": "GDFPVFNROYL6WQCAA7K24LHQU5IK2YVB3PMYKQ7OLISCCO3YLVW5SPHC",
+      "within": 7,
+      "baseLedger": 6390043,
+      "status": "landed",
+      "landedLedger": 6390047,
+      "ledgersFromBase": 4,
+      "txHash": "825c02adb0b7fef17cd2c0d44d6ca4a03362406a8c9f3672151e30acc220079e",
+      "closedAt": "1797973892",
+      "error": null,
+      "pass": true
+    },
+    {
+      "id": "return-stolen",
+      "phase": "restore",
+      "control": "forcedTransfer",
+      "description": "forced transfer the alerted amount mule → holderNew",
+      "role": "forcedTransfer",
+      "signer": "GDFPVFNROYL6WQCAA7K24LHQU5IK2YVB3PMYKQ7OLISCCO3YLVW5SPHC",
+      "within": 5,
+      "baseLedger": 6390043,
+      "status": "landed",
+      "landedLedger": 6390048,
+      "ledgersFromBase": 5,
+      "txHash": "e4e313aa01180600d2a7b4e3ec6531c3d90336a0289d5316783b040f6e7de5a3",
+      "closedAt": "1797973897",
+      "error": null,
+      "pass": true
+    }
+  ],
+  "checks": [
+    {
+      "phase": "contained",
+      "description": "holder is frozen",
+      "pass": true,
+      "observed": "true",
+      "atLedger": 6390043
+    },
+    {
+      "phase": "contained",
+      "description": "mule is frozen",
+      "pass": true,
+      "observed": "true",
+      "atLedger": 6390043
+    },
+    {
+      "phase": "contained",
+      "description": "transfer 1.0000000 HBN holder → mule2 fails with AddressFrozen",
+      "pass": true,
+      "observed": "AddressFrozen",
+      "atLedger": 6390043
+    },
+    {
+      "phase": "restored",
+      "description": "balance of holder is 0.0000000 HBN",
+      "pass": true,
+      "observed": "0.0000000 HBN",
+      "atLedger": 6390048
+    },
+    {
+      "phase": "restored",
+      "description": "balance of holderNew is 1000.0000000 HBN",
+      "pass": true,
+      "observed": "1000.0000000 HBN",
+      "atLedger": 6390048
+    },
+    {
+      "phase": "restored",
+      "description": "holderNew is not frozen",
+      "pass": true,
+      "observed": "false",
+      "atLedger": 6390048
+    },
+    {
+      "phase": "restored",
+      "description": "balance of mule is 0.0000000 HBN",
+      "pass": true,
+      "observed": "0.0000000 HBN",
+      "atLedger": 6390048
+    },
+    {
+      "phase": "restored",
+      "description": "transfer 1.0000000 HBN holderNew → mule2 succeeds",
+      "pass": true,
+      "observed": "allowed",
+      "atLedger": 6390048
+    }
+  ],
+  "timeToContain": {
+    "ledgers": 2,
+    "seconds": 10
+  },
+  "timeToRestore": {
+    "ledgers": 7,
+    "seconds": 35
+  },
+  "contention": [
+    {
+      "signer": "GDFPVFNROYL6WQCAA7K24LHQU5IK2YVB3PMYKQ7OLISCCO3YLVW5SPHC",
+      "role": "freezer",
+      "stepIds": [
+        "freeze-holder",
+        "freeze-mule"
+      ],
+      "extraLedgers": 1
+    },
+    {
+      "signer": "GDFPVFNROYL6WQCAA7K24LHQU5IK2YVB3PMYKQ7OLISCCO3YLVW5SPHC",
+      "role": "recovery",
+      "stepIds": [
+        "move-balance",
+        "unfreeze-new",
+        "return-stolen"
+      ],
+      "extraLedgers": 2
+    }
+  ],
+  "failures": [],
+  "verdict": "PASS"
+}

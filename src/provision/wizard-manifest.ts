@@ -1,7 +1,7 @@
 import { StrKey } from '@stellar/stellar-sdk';
 import type { DeploymentContracts } from '../core/types.js';
 
-// The deployment-manifest.json that the generated scripts/deploy.sh writes on success (spec §3.1).
+// The deployment-manifest.json that the generated scripts/deploy.sh writes on success.
 export interface WizardManifest {
   readonly network: string;
   readonly tokenName: string;
@@ -82,7 +82,7 @@ export function parseWizardManifest(json: unknown): WizardManifest {
   };
 }
 
-// Spec §9 step 6.
+// 
 export function toDeploymentContracts(manifest: WizardManifest, claimIssuer: string): DeploymentContracts {
   if (!StrKey.isValidContract(claimIssuer)) {
     throw new Error('the claim issuer must be a C… contract address');

@@ -52,6 +52,8 @@ export interface DrillContext {
   readonly onboarder: Onboarder;
   readonly pollIntervalMs: number;
   readonly detectTimeoutLedgers: number;
+  // The issuer's alert policy: any transfer of at least this much is an incident.
+  readonly alertThreshold: bigint;
   readonly log: (line: string) => void;
 }
 
@@ -66,16 +68,16 @@ function txRef(label: string, actor: string, receipt: TxReceipt): TxRef {
   return { label, actor, hash: receipt.hash, ledger: receipt.ledger, closedAt: receipt.closedAt };
 }
 
-function describeSetup(step: SetupStep<string>): string {
+function describeSetup(step: SetupStep<string>, symbol: string): string {
   return step.kind === 'mint'
-    ? `mint ${formatUnits(step.amount)} FDT to ${step.to}`
-    : `approve ${step.spender} to spend ${formatUnits(step.amount)} FDT of ${step.owner}`;
+    ? `mint ${formatUnits(step.amount)} ${symbol} to ${step.to}`
+    : `approve ${step.spender} to spend ${formatUnits(step.amount)} ${symbol} of ${step.owner}`;
 }
 
-function describeIncident(action: IncidentAction<string>): string {
+function describeIncident(action: IncidentAction<string>, symbol: string): string {
   return action.kind === 'transfer'
-    ? `transfer ${formatUnits(action.amount)} FDT ${action.from} → ${action.to}`
-    : `transfer_from by ${action.spender}: ${formatUnits(action.amount)} FDT ${action.from} → ${action.to}`;
+    ? `transfer ${formatUnits(action.amount)} ${symbol} ${action.from} → ${action.to}`
+    : `transfer_from by ${action.spender}: ${formatUnits(action.amount)} ${symbol} ${action.from} → ${action.to}`;
 }
 
 function freeBalanceTarget(control: Control<string>): string | null {
@@ -105,12 +107,18 @@ function stoppable(chain: ChainPort): { readonly port: ChainPort; stop(): void }
 }
 
 // A step that never ran. baseLedger 0 marks a phase that never started (incident failed or undetected).
-function skippedStep(step: ResponseStep<string>, phase: StepPhase, signer: string, baseLedger: number): StepResult {
+function skippedStep(
+  step: ResponseStep<string>,
+  phase: StepPhase,
+  signer: string,
+  baseLedger: number,
+  symbol: string,
+): StepResult {
   return {
     id: step.id,
     phase,
     control: step.control.kind,
-    description: describeControl(step.control),
+    description: describeControl(step.control, symbol),
     role: CONTROL_ROLE[step.control.kind],
     signer,
     within: step.within,
@@ -196,12 +204,13 @@ function failureLines(steps: readonly StepResult[], checks: readonly CheckResult
   return lines;
 }
 
-// Spec §6.1. Drill-level problems never throw: they become failures and a FAIL verdict.
+// Drill-level problems never throw: they become failures and a FAIL verdict.
 export async function runDrill(ctx: DrillContext, playbook: Playbook<string>): Promise<DrillResult> {
   const startedAt = new Date().toISOString();
   const { chain, deployment, signers } = ctx;
   const tokenId = deployment.contracts.token;
   const irsId = deployment.contracts.identityRegistryStorage;
+  const { symbol } = deployment.token;
   const log = (line: string): void => {
     ctx.log(`[${playbook.id}] ${line}`);
   };
@@ -237,6 +246,10 @@ export async function runDrill(ctx: DrillContext, playbook: Playbook<string>): P
   const checks: CheckResult[] = [];
   let incident: TxRef | null = null;
   let detection: Detection | null = null;
+  // Filled from the alert: the addresses and amount the controls act on.
+  const alerted = new Map<string, string>();
+  let alertAmount: bigint | null = null;
+  const responseBook: ActorBook = { address: (name) => alerted.get(name) ?? book.address(name) };
 
   const finish = (): DrillResult => {
     const verdict =
@@ -250,6 +263,7 @@ export async function runDrill(ctx: DrillContext, playbook: Playbook<string>): P
     log(`verdict ${verdict}`);
     return {
       playbookId: playbook.id,
+      symbol,
       title: playbook.title,
       narrative: playbook.narrative,
       mode: chain.mode,
@@ -277,10 +291,10 @@ export async function runDrill(ctx: DrillContext, playbook: Playbook<string>): P
   };
   const skipEverything = (): void => {
     for (const step of playbook.contain) {
-      steps.push(skippedStep(step, 'contain', signerOf(step.control), 0));
+      steps.push(skippedStep(step, 'contain', signerOf(step.control), 0, symbol));
     }
     for (const step of playbook.restore) {
-      steps.push(skippedStep(step, 'restore', signerOf(step.control), 0));
+      steps.push(skippedStep(step, 'restore', signerOf(step.control), 0, symbol));
     }
   };
 
@@ -317,7 +331,7 @@ export async function runDrill(ctx: DrillContext, playbook: Playbook<string>): P
 
   // 2. Setup steps, in order.
   for (const [index, step] of playbook.setup.entries()) {
-    const label = describeSetup(step);
+    const label = describeSetup(step, symbol);
     try {
       const latestLedger = await chain.latestLedger();
       const { spec, signerActor } = setupInvocation(step, {
@@ -341,14 +355,14 @@ export async function runDrill(ctx: DrillContext, playbook: Playbook<string>): P
     // 3. Arm the watcher before the incident. The no-op catch keeps an early detection failure from
     // becoming an unhandled rejection while the incident is still being submitted.
     const startLedger = await chain.latestLedger();
-    const victim = book.address(playbook.trigger.from);
-    const minAmount = playbook.trigger.minAmount;
+    // A safety fence, not a hint: the alert rule never acts on a wallet this drill did not create.
+    const drillWallets = new Set(Object.values(actors));
     const detecting = waitForTransfer(watch.port, {
       tokenId,
       startLedger,
       pollIntervalMs: ctx.pollIntervalMs,
       timeoutLedgers: ctx.detectTimeoutLedgers,
-      matches: (event) => event.from === victim && event.amount >= minAmount,
+      matches: (event) => drillWallets.has(event.from) && event.amount >= ctx.alertThreshold,
     });
     detecting.catch(() => undefined);
     log(`watching transfers from ledger ${startLedger}`);
@@ -357,7 +371,7 @@ export async function runDrill(ctx: DrillContext, playbook: Playbook<string>): P
     const { spec: incidentSpec, signerActor } = incidentInvocation(playbook.incident, { tokenId, actors: book });
     try {
       const receipt = await chain.invoke(keyOf(signerActor), incidentSpec);
-      incident = txRef(describeIncident(playbook.incident), signerActor, receipt);
+      incident = txRef(describeIncident(playbook.incident, symbol), signerActor, receipt);
       log(`incident landed in ledger ${receipt.ledger}`);
     } catch (error) {
       failures.push(`incident tx failed: ${errorText(error)}`);
@@ -373,8 +387,15 @@ export async function runDrill(ctx: DrillContext, playbook: Playbook<string>): P
         detectedAtLedger: found.detectedAtLedger,
         ledgersToDetect: found.detectedAtLedger - found.event.ledger,
         txHash: found.event.txHash,
+        sender: found.event.from,
+        recipient: found.event.to,
+        amount: formatUnits(found.event.amount),
+        threshold: formatUnits(ctx.alertThreshold),
       };
-      log(`detected at ledger ${found.detectedAtLedger}`);
+      alerted.set(playbook.trigger.sender, found.event.from);
+      alerted.set(playbook.trigger.recipient, found.event.to);
+      alertAmount = found.event.amount;
+      log(`alert at ledger ${found.detectedAtLedger}: a transfer of ${detection.amount} ${symbol} met the threshold`);
     } catch (error) {
       failures.push(
         error instanceof DetectionTimeoutError
@@ -387,7 +408,7 @@ export async function runDrill(ctx: DrillContext, playbook: Playbook<string>): P
     watch.stop();
 
     const readFreeBalance = async (name: string): Promise<bigint> => {
-      const address = book.address(name);
+      const address = responseBook.address(name);
       const [balance, frozen] = await Promise.all([
         chain.simulate(address, readInvocation('balance', { tokenId, address })),
         chain.simulate(address, readInvocation('frozenTokens', { tokenId, address })),
@@ -414,7 +435,7 @@ export async function runDrill(ctx: DrillContext, playbook: Playbook<string>): P
           id: step.id,
           phase,
           control: step.control.kind,
-          description: describeControl(step.control),
+          description: describeControl(step.control, symbol),
           role,
           signer,
           within: step.within,
@@ -423,7 +444,7 @@ export async function runDrill(ctx: DrillContext, playbook: Playbook<string>): P
         try {
           const target = freeBalanceTarget(step.control);
           const freeBalance = target === null ? null : await readFreeBalance(target);
-          const spec = controlInvocation(step.control, { tokenId, irsId, operator: signer, actors: book, freeBalance });
+          const spec = controlInvocation(step.control, { tokenId, irsId, operator: signer, actors: responseBook, freeBalance, alertAmount });
           const receipt = await chain.invoke(signers[role], spec);
           const ledgersFromBase = receipt.ledger - baseLedger;
           const pass = ledgersFromBase <= step.within;
@@ -436,7 +457,11 @@ export async function runDrill(ctx: DrillContext, playbook: Playbook<string>): P
             closedAt: receipt.closedAt,
             error: null,
             pass,
+            resubmittedAfter: receipt.resubmittedAfter,
           });
+          if (receipt.resubmittedAfter !== undefined) {
+            log(`${phase} ${step.id}: resubmitted after ${receipt.resubmittedAfter.reason}`);
+          }
           log(`${phase} ${step.id}: landed in ledger ${receipt.ledger} (+${ledgersFromBase}, within ${step.within})`);
           return { ok: true };
         } catch (error) {
@@ -455,17 +480,17 @@ export async function runDrill(ctx: DrillContext, playbook: Playbook<string>): P
           return { ok: false };
         }
       });
-      return list.map((step) => results.get(step.id) ?? skippedStep(step, phase, signerOf(step.control), baseLedger));
+      return list.map((step) => results.get(step.id) ?? skippedStep(step, phase, signerOf(step.control), baseLedger, symbol));
     };
 
     const readerAddress = book.address(playbook.actors[0]?.name ?? '');
     const evaluate = async (check: Check<string>, phase: 'contained' | 'restored'): Promise<CheckResult> => {
       try {
-        const result = await evaluateCheck(chain, check, { tokenId, actors: book, readerAddress, phase });
+        const result = await evaluateCheck(chain, check, { tokenId, actors: book, readerAddress, phase, symbol });
         log(`${phase} check ${result.pass ? 'PASS' : 'FAIL'}: ${result.description} (observed ${result.observed})`);
         return result;
       } catch (error) {
-        return { phase, description: describeCheck(check), pass: false, observed: `error: ${errorText(error)}`, atLedger: 0 };
+        return { phase, description: describeCheck(check, symbol), pass: false, observed: `error: ${errorText(error)}`, atLedger: 0 };
       }
     };
 

@@ -20,6 +20,7 @@ export interface StepResult {
   readonly closedAt: number | null;
   readonly error: string | null;
   readonly pass: boolean;
+  readonly resubmittedAfter?: { readonly hash: string; readonly reason: string } | undefined;
 }
 
 export interface CheckResult {
@@ -50,6 +51,11 @@ export interface Detection {
   readonly detectedAtLedger: number;
   readonly ledgersToDetect: number;
   readonly txHash: string;
+  // What the alert rule read from the chain, and the threshold it fired on. Amounts are formatted token units.
+  readonly sender: string;
+  readonly recipient: string;
+  readonly amount: string;
+  readonly threshold: string;
 }
 
 export interface Duration {
@@ -59,6 +65,8 @@ export interface Duration {
 
 export interface DrillResult {
   readonly playbookId: string;
+  // The drilled token's symbol.
+  readonly symbol: string;
   readonly title: string;
   readonly narrative: string;
   readonly mode: 'testnet' | 'simulated';

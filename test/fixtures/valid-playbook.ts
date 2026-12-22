@@ -10,7 +10,7 @@ export const valid = definePlaybook({
   ],
   setup: [{ kind: 'mint', to: 'victim', amount: units(1000) }],
   incident: { kind: 'transfer', from: 'victim', to: 'mule', amount: units(10) },
-  trigger: { kind: 'transferOut', from: 'victim', minAmount: units(1) },
+  trigger: { kind: 'largeTransfer', sender: 'victim', recipient: 'victim' },
   contain: [{ id: 'freeze-mule', control: { kind: 'freeze', target: 'mule' }, within: 3 }],
   containedChecks: [{ kind: 'frozen', actor: 'mule', expected: true }],
   restore: [],

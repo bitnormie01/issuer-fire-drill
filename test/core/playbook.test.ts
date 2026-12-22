@@ -25,7 +25,7 @@ const base: PlaybookInput<string> = {
     { kind: 'approve', owner: 'victim', spender: 'attacker', amount: units(1000), liveForLedgers: 500 },
   ],
   incident: { kind: 'transferFrom', spender: 'attacker', from: 'victim', to: 'mule', amount: units(600) },
-  trigger: { kind: 'transferOut', from: 'victim', minAmount: units(500) },
+  trigger: { kind: 'largeTransfer', sender: 'victim', recipient: 'mule' },
   contain: [
     { id: 'freeze-mule', control: { kind: 'freeze', target: 'mule' }, within: 3 },
     { id: 'claw-back', control: { kind: 'forcedTransfer', from: 'mule', to: 'victim', amount: units(600) }, within: 3 },
@@ -107,7 +107,7 @@ describe('definePlaybook', () => {
       'incident references undeclared actor "ghost"',
     );
     expectProblem(
-      { ...base, trigger: { kind: 'transferOut', from: 'ghost', minAmount: units(1) } },
+      { ...base, trigger: { kind: 'largeTransfer', sender: 'ghost', recipient: 'mule' } },
       'trigger references undeclared actor "ghost"',
     );
     expectProblem(
@@ -181,10 +181,6 @@ describe('definePlaybook', () => {
     expectProblem(
       { ...base, incident: { kind: 'transfer', from: 'victim', to: 'mule', amount: -1n } },
       'incident amount must be > 0',
-    );
-    expectProblem(
-      { ...base, trigger: { kind: 'transferOut', from: 'victim', minAmount: 0n } },
-      'trigger amount must be > 0',
     );
     expectProblem(
       {

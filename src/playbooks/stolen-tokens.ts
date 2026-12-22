@@ -1,6 +1,6 @@
 import { definePlaybook, units } from '../core/playbook.js';
 
-// Spec §7.1. The victim's remaining free balance is locked first ('freeBalance' is read just before the
+// The victim's remaining free balance is locked first ('freeBalance' is read just before the
 // step runs), the 600 stolen tokens are forced back, and then those returned tokens are locked as well.
 export const stolenTokens = definePlaybook({
   id: 'stolen-tokens',
@@ -17,14 +17,14 @@ export const stolenTokens = definePlaybook({
     { kind: 'approve', owner: 'victim', spender: 'attacker', amount: units(1000), liveForLedgers: 500 },
   ],
   incident: { kind: 'transferFrom', spender: 'attacker', from: 'victim', to: 'mule', amount: units(600) },
-  trigger: { kind: 'transferOut', from: 'victim', minAmount: units(500) },
+  trigger: { kind: 'largeTransfer', sender: 'victim', recipient: 'mule' },
   contain: [
     { id: 'freeze-mule', control: { kind: 'freeze', target: 'mule' }, within: 3 },
     { id: 'lock-victim-rest', control: { kind: 'freezePartial', target: 'victim', amount: 'freeBalance' }, within: 3 },
-    { id: 'claw-back', control: { kind: 'forcedTransfer', from: 'mule', to: 'victim', amount: units(600) }, within: 3 },
+    { id: 'claw-back', control: { kind: 'forcedTransfer', from: 'mule', to: 'victim', amount: 'alertAmount' }, within: 3 },
     {
       id: 'lock-returned',
-      control: { kind: 'freezePartial', target: 'victim', amount: units(600) },
+      control: { kind: 'freezePartial', target: 'victim', amount: 'alertAmount' },
       within: 5,
       after: ['claw-back', 'lock-victim-rest'],
     },

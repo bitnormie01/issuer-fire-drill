@@ -11,7 +11,7 @@ const CLAIM_VALID_FOR_DAYS = 7;
 // created_at is back-dated one minute so a ledger clock slightly behind ours still accepts the claim.
 const CLOCK_SKEW_SECONDS = 60;
 
-// Onboards a drill actor the way a Wizard dev deployment expects (spec §5.5, D19): the actor deploys its own
+// Onboards a drill actor the way a Wizard dev deployment expects : the actor deploys its own
 // identity contract and signs its own add_claim (one per claim topic, signed with the drill's claim key);
 // only the IRS registration is signed by the manager.
 export class WizardDevClaimsOnboarder implements Onboarder {

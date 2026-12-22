@@ -126,7 +126,8 @@ describe('runCli', () => {
     const reportDir = path.join(dir, 'out');
     expect(await runCli(['run', 'stolen-tokens', '--simulate', '--report-dir', reportDir], io)).toBe(0);
     expect(io.out).toContainEqual(expect.stringMatching(/^PASS stolen-tokens \(contain \d+ ledgers \/ \d+ s\)$/));
-    expect(io.out[io.out.length - 1]).toBe('1/1 playbooks PASS');
+    expect(io.out).toContain('1/1 playbooks PASS');
+    expect(readFileSync(path.join(reportDir, 'report.html'), 'utf8')).toContain('Issuer Fire Drill report');
     const markdown = readFileSync(path.join(reportDir, 'stolen-tokens.md'), 'utf8');
     expect(markdown).toContain('Mode: SIMULATED');
     const json = JSON.parse(readFileSync(path.join(reportDir, 'stolen-tokens.json'), 'utf8')) as { verdict: string };

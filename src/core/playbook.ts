@@ -53,17 +53,20 @@ export type IncidentAction<A extends string> =
       readonly amount: Units;
     };
 
-export interface TransferOutTrigger<A extends string> {
-  readonly kind: 'transferOut';
-  readonly from: A;
-  readonly minAmount: Units;
+// The responder is not told who the victim is. It alerts on any drill-wallet transfer at or above the issuer's
+// threshold, and this binding says which playbook names the alert's sender, recipient and amount stand for: the
+// controls then act on the addresses and amount read from the chain event.
+export interface LargeTransferAlert<A extends string> {
+  readonly kind: 'largeTransfer';
+  readonly sender: A;
+  readonly recipient: A;
 }
 
 export type Control<A extends string> =
   | { readonly kind: 'freeze'; readonly target: A }
   | { readonly kind: 'unfreeze'; readonly target: A }
-  | { readonly kind: 'freezePartial'; readonly target: A; readonly amount: Units | 'freeBalance' }
-  | { readonly kind: 'forcedTransfer'; readonly from: A; readonly to: A; readonly amount: Units }
+  | { readonly kind: 'freezePartial'; readonly target: A; readonly amount: Units | 'freeBalance' | 'alertAmount' }
+  | { readonly kind: 'forcedTransfer'; readonly from: A; readonly to: A; readonly amount: Units | 'alertAmount' }
   | { readonly kind: 'recoverIdentity'; readonly from: A; readonly to: A }
   | { readonly kind: 'recoverBalance'; readonly from: A; readonly to: A }
   | { readonly kind: 'pause' }
@@ -118,7 +121,7 @@ export interface Playbook<A extends string = string> {
   readonly actors: readonly ActorSpec<A>[];
   readonly setup: readonly SetupStep<A>[];
   readonly incident: IncidentAction<A>;
-  readonly trigger: TransferOutTrigger<A>;
+  readonly trigger: LargeTransferAlert<A>;
   readonly contain: readonly ResponseStep<A>[];
   readonly containedChecks: readonly Check<A>[];
   readonly restore: readonly ResponseStep<A>[];
@@ -192,8 +195,8 @@ function validatePlaybook(playbook: Playbook<string>): void {
   actor(incident.to, 'incident');
   positive(incident.amount, 'incident');
 
-  actor(playbook.trigger.from, 'trigger');
-  positive(playbook.trigger.minAmount, 'trigger');
+  actor(playbook.trigger.sender, 'trigger');
+  actor(playbook.trigger.recipient, 'trigger');
 
   if (playbook.contain.length === 0) {
     fail('contain must have at least one step');
@@ -222,14 +225,16 @@ function validatePlaybook(playbook: Playbook<string>): void {
           break;
         case 'freezePartial':
           actor(control.target, where);
-          if (control.amount !== 'freeBalance') {
+          if (control.amount !== 'freeBalance' && control.amount !== 'alertAmount') {
             positive(control.amount, where);
           }
           break;
         case 'forcedTransfer':
           actor(control.from, where);
           actor(control.to, where);
-          positive(control.amount, where);
+          if (control.amount !== 'alertAmount') {
+            positive(control.amount, where);
+          }
           break;
         case 'recoverIdentity':
         case 'recoverBalance':

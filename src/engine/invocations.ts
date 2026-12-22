@@ -6,13 +6,22 @@ export interface ActorBook {
   address(name: string): string;
 }
 
-// Spec §6.5: method and argument order per control. `operator` is the role key that signs the call.
+// Method and argument order per control. `operator` is the role key that signs the call.
 export function controlInvocation(
   control: Control<string>,
-  ctx: { tokenId: string; irsId: string; operator: string; actors: ActorBook; freeBalance: bigint | null },
+  ctx: { tokenId: string; irsId: string; operator: string; actors: ActorBook; freeBalance: bigint | null; alertAmount: bigint | null },
 ): InvokeSpec {
   const operator = addressVal(ctx.operator);
   const actor = (name: string) => addressVal(ctx.actors.address(name));
+  const resolved = (amount: bigint | 'alertAmount'): bigint => {
+    if (amount !== 'alertAmount') {
+      return amount;
+    }
+    if (ctx.alertAmount === null) {
+      throw new Error('this control needs the alerted amount, but no transfer was detected');
+    }
+    return ctx.alertAmount;
+  };
   switch (control.kind) {
     case 'freeze':
       return { contractId: ctx.tokenId, method: 'set_address_frozen', args: [actor(control.target), boolVal(true), operator] };
@@ -26,7 +35,7 @@ export function controlInvocation(
         }
         amount = ctx.freeBalance;
       } else {
-        amount = control.amount;
+        amount = resolved(control.amount);
       }
       return {
         contractId: ctx.tokenId,
@@ -38,7 +47,7 @@ export function controlInvocation(
       return {
         contractId: ctx.tokenId,
         method: 'forced_transfer',
-        args: [actor(control.from), actor(control.to), i128Val(control.amount), operator],
+        args: [actor(control.from), actor(control.to), i128Val(resolved(control.amount)), operator],
       };
     case 'recoverIdentity':
       return { contractId: ctx.irsId, method: 'recover_identity', args: [actor(control.from), actor(control.to), operator] };
@@ -130,18 +139,23 @@ export function readInvocation(
   return { contractId: ctx.tokenId, method: READ_METHODS[kind], args: [addressVal(ctx.address)] };
 }
 
-export function describeControl(control: Control<string>): string {
+function amountText(amount: bigint | 'alertAmount', symbol: string): string {
+  return amount === 'alertAmount' ? 'the alerted amount' : `${formatUnits(amount)} ${symbol}`;
+}
+
+export function describeControl(control: Control<string>, symbol = 'FDT'): string {
   switch (control.kind) {
     case 'freeze':
       return `freeze ${control.target}`;
     case 'unfreeze':
       return `unfreeze ${control.target}`;
     case 'freezePartial':
-      return control.amount === 'freeBalance'
-        ? `freeze the free balance of ${control.target}`
-        : `freeze ${formatUnits(control.amount)} FDT of ${control.target}`;
+      if (control.amount === 'freeBalance') {
+        return `freeze the free balance of ${control.target}`;
+      }
+      return `freeze ${amountText(control.amount, symbol)} of ${control.target}`;
     case 'forcedTransfer':
-      return `forced transfer ${formatUnits(control.amount)} FDT ${control.from} → ${control.to}`;
+      return `forced transfer ${amountText(control.amount, symbol)} ${control.from} → ${control.to}`;
     case 'recoverIdentity':
       return `recover identity ${control.from} → ${control.to}`;
     case 'recoverBalance':

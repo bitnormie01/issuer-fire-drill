@@ -3,7 +3,7 @@ import { dirname } from 'node:path';
 import { StrKey } from '@stellar/stellar-sdk';
 import { ROLE_NAMES, type RoleName } from '../core/types.js';
 
-// Committed Wizard RWAConfig with role placeholders (spec §9), relative to the repository root.
+// Committed Wizard RWAConfig with role placeholders, relative to the repository root.
 export const WIZARD_TEMPLATE_PATH = 'wizard/drill-token.template.json';
 
 const PLACEHOLDERS: Readonly<Record<RoleName, string>> = {

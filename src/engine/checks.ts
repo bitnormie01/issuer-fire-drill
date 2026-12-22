@@ -13,13 +13,14 @@ function rejection(sim: SimResult): string {
   return sim.ok ? 'allowed' : contractErrorName(sim.errorCode);
 }
 
-// Spec §6.4. Reads and transfer probes run as simulations; nothing here submits a transaction.
+// Reads and transfer probes run as simulations; nothing here submits a transaction.
 export async function evaluateCheck(
   chain: ChainPort,
   check: Check<string>,
-  ctx: { tokenId: string; actors: ActorBook; readerAddress: string; phase: 'contained' | 'restored' },
+  ctx: { tokenId: string; actors: ActorBook; readerAddress: string; phase: 'contained' | 'restored'; symbol?: string },
 ): Promise<CheckResult> {
-  const description = describeCheck(check);
+  const symbol = ctx.symbol ?? 'FDT';
+  const description = describeCheck(check, symbol);
   const result = (pass: boolean, observed: string, atLedger: number): CheckResult => ({
     phase: ctx.phase,
     description,
@@ -47,7 +48,7 @@ export async function evaluateCheck(
         return result(false, readFailure(sim), sim.latestLedger);
       }
       const amount = scToBigInt(sim.returnValue);
-      return result(amount === check.expected, `${formatUnits(amount)} FDT`, sim.latestLedger);
+      return result(amount === check.expected, `${formatUnits(amount)} ${symbol}`, sim.latestLedger);
     }
     case 'paused': {
       const sim = await chain.simulate(ctx.readerAddress, readInvocation('paused', { tokenId, address: null }));
@@ -86,21 +87,21 @@ export async function evaluateCheck(
   }
 }
 
-export function describeCheck(check: Check<string>): string {
+export function describeCheck(check: Check<string>, symbol = 'FDT'): string {
   switch (check.kind) {
     case 'frozen':
       return check.expected ? `${check.actor} is frozen` : `${check.actor} is not frozen`;
     case 'balance':
-      return `balance of ${check.actor} is ${formatUnits(check.expected)} FDT`;
+      return `balance of ${check.actor} is ${formatUnits(check.expected)} ${symbol}`;
     case 'frozenTokens':
-      return `frozen tokens of ${check.actor} are ${formatUnits(check.expected)} FDT`;
+      return `frozen tokens of ${check.actor} are ${formatUnits(check.expected)} ${symbol}`;
     case 'paused':
       return check.expected ? 'token is paused' : 'token is not paused';
     case 'transferRejected':
-      return `transfer ${formatUnits(check.amount)} FDT ${check.from} → ${check.to} fails with ${check.error}`;
+      return `transfer ${formatUnits(check.amount)} ${symbol} ${check.from} → ${check.to} fails with ${check.error}`;
     case 'transferFromRejected':
-      return `transfer_from by ${check.spender} of ${formatUnits(check.amount)} FDT ${check.from} → ${check.to} fails with ${check.error}`;
+      return `transfer_from by ${check.spender} of ${formatUnits(check.amount)} ${symbol} ${check.from} → ${check.to} fails with ${check.error}`;
     case 'transferAllowed':
-      return `transfer ${formatUnits(check.amount)} FDT ${check.from} → ${check.to} succeeds`;
+      return `transfer ${formatUnits(check.amount)} ${symbol} ${check.from} → ${check.to} succeeds`;
   }
 }

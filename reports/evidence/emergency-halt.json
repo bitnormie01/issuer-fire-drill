@@ -1,114 +1,119 @@
 {
   "playbookId": "emergency-halt",
+  "symbol": "FDT",
   "title": "Compromised integration: halt, seize, resume",
   "narrative": "An integration holding a holder's key drains 900 tokens to an exploiter wallet. The issuer pauses the token, seizes the tokens back while paused, verifies nobody can transfer, then resumes.",
   "mode": "testnet",
-  "startedAt": "2026-12-20T18:42:29.465Z",
-  "finishedAt": "2026-12-20T18:44:02.682Z",
+  "startedAt": "2026-12-22T21:29:33.102Z",
+  "finishedAt": "2026-12-22T21:30:31.370Z",
   "contracts": {
-    "token": "CAFOEDTVFD3VTTKQDKN3TGVJQ7IPKFBCQTLSYJAESJDMLVNF7HW3PYUO",
-    "identityRegistryStorage": "CATGM72CFMDIPWBBNURSCM334YKJ3GI4CIKDAWACULSOGTO6YEAPMZ3S",
-    "identityVerifier": "CBDC3JXTH6EIDUSIOR3EX3AXAODDKIBE7VO45FJENIMIUBYRDSJ5VQVD",
-    "claimTopicsAndIssuers": "CAEFZZB37AG25PALXOR5P4R5KUXPSAGRL5SNYLN2S52XTV5Y42RSQXTS",
-    "compliance": "CAZE5VRGUDB4PLIPE4ZVCHCPP3VLTKEQ545VYAYWSSHIXHAE6Z3UV25Y",
-    "claimIssuer": "CAHLTG36VZ4IXO5FCXIRCR53ALYOESTAQYA6PJUC2E3QQBGN35FRIHVT"
+    "token": "CA7MOKWB5UQNCOJ7FI46A64CRFWWPH4VQMOWU2O4DTTIVQCB77OJOAD3",
+    "identityRegistryStorage": "CBRGJCCDMAKOXWAN6Z4WMBQR3JLETYJNGGVMLP2JES4QPQ2HL2DCGAWT",
+    "identityVerifier": "CCK2GNYTBSVEPPBJINBUB4UZEUOA7PVFTCBRDWMFH6FPSPSH7RWUXPC5",
+    "claimTopicsAndIssuers": "CD7E444OLLQPOLVBBBRY5OUUNQ6II3QM4P33OZPMBJFGY75C7BBJAN6M",
+    "compliance": "CCKKWFJCJ6KR55SV2UMGYSZ7IPCQRCEU6R7RIF3H3O4K4VFNQ5377JKU",
+    "claimIssuer": "CANQFZYACXYD4WJ4WRJDFJKYSWQIK6Z3AB23DBDZN7MWAR3UKO34C2BN"
   },
   "actors": {
-    "holderA": "GBD6X2GSVLVM5DXGIVBMSVOPHQPBXBDSZFN7ANR737PL36O3WTI5CUCL",
-    "holderB": "GDOHVE6GXMJDQS2D75BJMU3PU2JGFLXFUEDT2X3JWB56QJSBR3TPQDWR",
-    "exploiter": "GB3DRVROKZ43P422EROEP2YPZULG63FQGS5WCQ2PRK5OZON7WJS5FHE7"
+    "holderA": "GCGILK3DX5MEXSD76SPVL57PUL4SRWUUXDER3XCIYEN262XX73LCZQPT",
+    "holderB": "GCPNSBZI6BFNELPHCF2C4INPU6XXU5DOQK7RPAMQU6HQSZ4S6ABV7MV5",
+    "exploiter": "GAKOPZNC7TKWSSCVX4OIVHOPZIIAKB6GYA54J5ODGS2XGNOYO7OHEQR3"
   },
   "setupTxs": [
     {
       "label": "onboard holderA: deploy identity contract",
       "actor": "holderA",
-      "hash": "2ec4b1f107c46266fe9d43f64ac260b3f92bcebc287859569f7be37608e1d6c5",
-      "ledger": 6353704,
-      "closedAt": "1797792176"
+      "hash": "3cd70aa65044a0a1b64f265c5cdad75879539e1ecdbdf8217adb9f197dc0ae24",
+      "ledger": 6390265,
+      "closedAt": "1797974982"
     },
     {
       "label": "onboard holderA: add claim (topic 1)",
       "actor": "holderA",
-      "hash": "aa8586f9ea18a95e8dbebf47ad8760580f1a3c4e956cbec4f7513932deb83113",
-      "ledger": 6353705,
-      "closedAt": "1797792181"
+      "hash": "56034c5f4ac33af1780efb6983c285d2f82169a4d620c092132abcb27ee2419a",
+      "ledger": 6390266,
+      "closedAt": "1797974987"
     },
     {
       "label": "onboard holderA: register identity",
       "actor": "manager",
-      "hash": "147bf20f494e55c278d5ee7b1e1896ba5f3e35e0162913196ad9ea0df1311ac3",
-      "ledger": 6353707,
-      "closedAt": "1797792191"
+      "hash": "a6eb36e0d53eef5408540f2b18dd595ad3ceabd151bb796dbbec9fd2860c2e12",
+      "ledger": 6390268,
+      "closedAt": "1797974997"
     },
     {
       "label": "onboard holderB: deploy identity contract",
       "actor": "holderB",
-      "hash": "a5f715653e6fc57556c31e8f5455df22fe827df67348730197052efea0779d88",
-      "ledger": 6353704,
-      "closedAt": "1797792176"
+      "hash": "f4f958acb6f6e80f1ecc9fe8edfd2cf4317b9a9247b72772a445b5fbf8874dde",
+      "ledger": 6390265,
+      "closedAt": "1797974982"
     },
     {
       "label": "onboard holderB: add claim (topic 1)",
       "actor": "holderB",
-      "hash": "351a398a77382a88ff9517f164f0524c958d2ea57532568b9fbf734ca11ee7bb",
-      "ledger": 6353705,
-      "closedAt": "1797792181"
+      "hash": "6cd758b94274f23ce661cf68c17baabd4e35e2be64a1e8d11f9c5abf4dde3b8a",
+      "ledger": 6390266,
+      "closedAt": "1797974987"
     },
     {
       "label": "onboard holderB: register identity",
       "actor": "manager",
-      "hash": "7c88c2713d0f95004ed449bcbe92a2736308deb16931f85d591e1db93cfdd4a7",
-      "ledger": 6353708,
-      "closedAt": "1797792196"
+      "hash": "33740f82b1c3ea9ec4267f8aabe28608b17e477f87de1ca5cbd51ae84fcc12f7",
+      "ledger": 6390267,
+      "closedAt": "1797974992"
     },
     {
       "label": "onboard exploiter: deploy identity contract",
       "actor": "exploiter",
-      "hash": "1392f48b71fc93c211f42a6af807c2dfa22c42db0d217cf6677d40cb97ec3ce9",
-      "ledger": 6353704,
-      "closedAt": "1797792176"
+      "hash": "e124331f3e7de48d0ddcaa92b0986ec3f4deee8753b00da7d72ad31235a239c1",
+      "ledger": 6390265,
+      "closedAt": "1797974982"
     },
     {
       "label": "onboard exploiter: add claim (topic 1)",
       "actor": "exploiter",
-      "hash": "32784cca15f0f03d7f9ea73476fa8e9d59a96acd596174b1109fd9a5d6d9b212",
-      "ledger": 6353705,
-      "closedAt": "1797792181"
+      "hash": "1267330916fad95bda5ec12c975b589e8390f0a57ee5903cf32da32546739eaf",
+      "ledger": 6390266,
+      "closedAt": "1797974987"
     },
     {
       "label": "onboard exploiter: register identity",
       "actor": "manager",
-      "hash": "a6110e4143263eb536cde4d955b6c569d42a527ea9883271754167f39f9a4dfd",
-      "ledger": 6353706,
-      "closedAt": "1797792186"
+      "hash": "e508317fef12890f2daac6cac62d8d0174f6316c64e9802cc36fdc54b0e031bb",
+      "ledger": 6390269,
+      "closedAt": "1797975002"
     },
     {
       "label": "mint 1000.0000000 FDT to holderA",
       "actor": "minter",
-      "hash": "b7eaeedac36ea3a183d4ebb7a02eee70a41a3cfed98bfa120c78d65ac4d8c57f",
-      "ledger": 6353710,
-      "closedAt": "1797792206"
+      "hash": "1845fc54780d913acf38aa7539d024653e38f5cea29bb538739258c26dc1bdd0",
+      "ledger": 6390270,
+      "closedAt": "1797975007"
     },
     {
       "label": "mint 1000.0000000 FDT to holderB",
       "actor": "minter",
-      "hash": "9b30a9477aa68d117fbfba2dfd82b48736e07ff310506949a409b1d207374b3c",
-      "ledger": 6353711,
-      "closedAt": "1797792211"
+      "hash": "f2a8f7167faf3c10450e6e6ed89512550f926a1d5e887a809f514d47529d0cc4",
+      "ledger": 6390271,
+      "closedAt": "1797975012"
     }
   ],
   "incident": {
     "label": "transfer 900.0000000 FDT holderA → exploiter",
     "actor": "holderA",
-    "hash": "0bb5667901966fdc915dad7d524e5c0cb096df6aaabdbb97fe163241a2de3066",
-    "ledger": 6353713,
-    "closedAt": "1797792221"
+    "hash": "5f047688937e8a230bb92f8d0df15a8432ecd1ffc229a76e974aa1ba2c68eb3d",
+    "ledger": 6390272,
+    "closedAt": "1797975017"
   },
   "detection": {
-    "eventLedger": 6353713,
-    "detectedAtLedger": 6353713,
+    "eventLedger": 6390272,
+    "detectedAtLedger": 6390272,
     "ledgersToDetect": 0,
-    "txHash": "0bb5667901966fdc915dad7d524e5c0cb096df6aaabdbb97fe163241a2de3066"
+    "txHash": "5f047688937e8a230bb92f8d0df15a8432ecd1ffc229a76e974aa1ba2c68eb3d",
+    "sender": "GCGILK3DX5MEXSD76SPVL57PUL4SRWUUXDER3XCIYEN262XX73LCZQPT",
+    "recipient": "GAKOPZNC7TKWSSCVX4OIVHOPZIIAKB6GYA54J5ODGS2XGNOYO7OHEQR3",
+    "amount": "900.0000000",
+    "threshold": "200.0000000"
   },
   "steps": [
     {
@@ -117,14 +122,14 @@
       "control": "pause",
       "description": "pause the token",
       "role": "pauser",
-      "signer": "GCDKMBQTGEIRBYP52B3RANEC56DHT2S27ZRNJMSJN3DCMOYYIEZKTCZ3",
+      "signer": "GBPFKPRURXTZLMEKDZE6OJ3FBSEO7H25KR3CQUYXU4E7FUCITIQYEZA6",
       "within": 3,
-      "baseLedger": 6353713,
+      "baseLedger": 6390272,
       "status": "landed",
-      "landedLedger": 6353714,
+      "landedLedger": 6390273,
       "ledgersFromBase": 1,
-      "txHash": "da701860b502a4edaa5c19b69382ac7d7826c33de61bec3fec23d99e5e7b4fd1",
-      "closedAt": "1797792226",
+      "txHash": "78cb4d4e68ae749e4f4921096dd7898bf6f47ee84c8d6e4f6b3667ab159bfb9e",
+      "closedAt": "1797975022",
       "error": null,
       "pass": true
     },
@@ -132,16 +137,16 @@
       "id": "seize",
       "phase": "contain",
       "control": "forcedTransfer",
-      "description": "forced transfer 900.0000000 FDT exploiter → holderA",
+      "description": "forced transfer the alerted amount exploiter → holderA",
       "role": "forcedTransfer",
-      "signer": "GAQIT5I56SALZJ7VVBLENPUKQXZ7FVPGK7V6PKQNNJV5YCGIW2XHVDDV",
+      "signer": "GA5YYUUPF53FZ7YLWHOHTNQI5QGS2PZFZYG45ADYUFRDT54HQHIHHPOE",
       "within": 4,
-      "baseLedger": 6353713,
+      "baseLedger": 6390272,
       "status": "landed",
-      "landedLedger": 6353715,
+      "landedLedger": 6390274,
       "ledgersFromBase": 2,
-      "txHash": "01e613cde07654ce6ca49a37158224357627da3163a1334c52725e132f5d8e08",
-      "closedAt": "1797792231",
+      "txHash": "1e513f5d5fc69671e043215a3da14b43d7a04e4e937ac6c0ac15a9c1e77fda78",
+      "closedAt": "1797975027",
       "error": null,
       "pass": true
     },
@@ -151,14 +156,14 @@
       "control": "unpause",
       "description": "unpause the token",
       "role": "pauser",
-      "signer": "GCDKMBQTGEIRBYP52B3RANEC56DHT2S27ZRNJMSJN3DCMOYYIEZKTCZ3",
+      "signer": "GBPFKPRURXTZLMEKDZE6OJ3FBSEO7H25KR3CQUYXU4E7FUCITIQYEZA6",
       "within": 3,
-      "baseLedger": 6353715,
+      "baseLedger": 6390274,
       "status": "landed",
-      "landedLedger": 6353717,
-      "ledgersFromBase": 2,
-      "txHash": "9befde171b20d0dae6b13140fcc23dd7cb81386c2217c92982f05f6178ffdf6f",
-      "closedAt": "1797792241",
+      "landedLedger": 6390275,
+      "ledgersFromBase": 1,
+      "txHash": "37dff58f70602be9a2e1a3fba6dd246a55670f83e8beb19552a6b888fbf8ee74",
+      "closedAt": "1797975032",
       "error": null,
       "pass": true
     }
@@ -169,49 +174,49 @@
       "description": "token is paused",
       "pass": true,
       "observed": "true",
-      "atLedger": 6353715
+      "atLedger": 6390274
     },
     {
       "phase": "contained",
       "description": "transfer 1.0000000 FDT holderB → holderA fails with EnforcedPause",
       "pass": true,
       "observed": "EnforcedPause",
-      "atLedger": 6353715
+      "atLedger": 6390274
     },
     {
       "phase": "contained",
       "description": "transfer 1.0000000 FDT exploiter → holderB fails with EnforcedPause",
       "pass": true,
       "observed": "EnforcedPause",
-      "atLedger": 6353715
+      "atLedger": 6390274
     },
     {
       "phase": "contained",
       "description": "balance of exploiter is 0.0000000 FDT",
       "pass": true,
       "observed": "0.0000000 FDT",
-      "atLedger": 6353715
+      "atLedger": 6390274
     },
     {
       "phase": "contained",
       "description": "balance of holderA is 1000.0000000 FDT",
       "pass": true,
       "observed": "1000.0000000 FDT",
-      "atLedger": 6353715
+      "atLedger": 6390274
     },
     {
       "phase": "restored",
       "description": "token is not paused",
       "pass": true,
       "observed": "false",
-      "atLedger": 6353717
+      "atLedger": 6390275
     },
     {
       "phase": "restored",
       "description": "transfer 1.0000000 FDT holderB → holderA succeeds",
       "pass": true,
       "observed": "allowed",
-      "atLedger": 6353717
+      "atLedger": 6390275
     }
   ],
   "timeToContain": {
@@ -219,8 +224,8 @@
     "seconds": 10
   },
   "timeToRestore": {
-    "ledgers": 4,
-    "seconds": 20
+    "ledgers": 3,
+    "seconds": 15
   },
   "contention": [],
   "failures": [],

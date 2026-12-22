@@ -1,6 +1,6 @@
 # Fire drill: Approval phishing: stolen tokens clawed back
 
-Verdict: **PASS** · Mode: testnet · 2026-12-20T18:39:53.893Z
+Verdict: **PASS** · Mode: testnet · 2026-12-22T21:27:19.988Z
 
 ## Scenario
 
@@ -8,10 +8,10 @@ A holder signed a malicious approve; the attacker's spender pulls 600 tokens to 
 
 | actor | address |
 | --- | --- |
-| victim | [GDGJ6ELQ4VGI565UCK7VBNQH2YDDW3GMM3UR7X4CNFOPV6KHVX37RBOM](https://stellar.expert/explorer/testnet/account/GDGJ6ELQ4VGI565UCK7VBNQH2YDDW3GMM3UR7X4CNFOPV6KHVX37RBOM) |
-| attacker | [GAB7IWAY3LOSJXPR4MFEPBOWBSYKXZSNLIJIHWTIAAFPTKAZ25ZCIX76](https://stellar.expert/explorer/testnet/account/GAB7IWAY3LOSJXPR4MFEPBOWBSYKXZSNLIJIHWTIAAFPTKAZ25ZCIX76) |
-| mule | [GDRBO52A44T3JC5XP5SKCQEHFMXNKNULO25ASE5S6UXTT7PQ76XTW2E6](https://stellar.expert/explorer/testnet/account/GDRBO52A44T3JC5XP5SKCQEHFMXNKNULO25ASE5S6UXTT7PQ76XTW2E6) |
-| mule2 | [GBXPVIGTBJB75LLZCL454SZ5AQVL52USZ6BHFQC2Y7CWYWSTZRDIBPRN](https://stellar.expert/explorer/testnet/account/GBXPVIGTBJB75LLZCL454SZ5AQVL52USZ6BHFQC2Y7CWYWSTZRDIBPRN) |
+| victim | [GAT6B6DWPDDZCH7E6ZT3IEM7MV6LVX6ERMWJOES3AIKCGN4F6PMCXHUS](https://stellar.expert/explorer/testnet/account/GAT6B6DWPDDZCH7E6ZT3IEM7MV6LVX6ERMWJOES3AIKCGN4F6PMCXHUS) |
+| attacker | [GARXGCP72M5KEGTWPGLGTM4HMLABL73VZB2SMDIV7HRYE5JOQTZ5V3LZ](https://stellar.expert/explorer/testnet/account/GARXGCP72M5KEGTWPGLGTM4HMLABL73VZB2SMDIV7HRYE5JOQTZ5V3LZ) |
+| mule | [GDQY5XVDCZFJFO2WVOMQVP5KYKIJNGNQLIJMKCVON7QDXEIQ7V4JI2LM](https://stellar.expert/explorer/testnet/account/GDQY5XVDCZFJFO2WVOMQVP5KYKIJNGNQLIJMKCVON7QDXEIQ7V4JI2LM) |
+| mule2 | [GAONSKMXTC4MQ3R4F3XAMKPYUZQ3I7KU5NFTJNLQ5NJ4DM5KV24ANNOK](https://stellar.expert/explorer/testnet/account/GAONSKMXTC4MQ3R4F3XAMKPYUZQ3I7KU5NFTJNLQ5NJ4DM5KV24ANNOK) |
 
 ## Timing
 
@@ -25,57 +25,57 @@ A holder signed a malicious approve; the attacker's spender pulls 600 tokens to 
 
 | step | control | role | signer | within | landed (+ledgers) | tx | result |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `freeze-mule` | freeze mule | freezer | [GDLBA…BUCD](https://stellar.expert/explorer/testnet/account/GDLBA3Z5ZHTURSDC56FKMNW3U3V33CYMOLP2RPOEUYDXZKCWKJFWBUCD) | 3 | 6353681 (+1) | [a6d06b94…](https://stellar.expert/explorer/testnet/tx/a6d06b947d1baa48d33338c0249c3219b5f819bcf87683fd7b39f7edaacc193d) | PASS |
-| `lock-victim-rest` | freeze the free balance of victim | partialFreezer | [GCLUN…OYS6](https://stellar.expert/explorer/testnet/account/GCLUNIAHRN2FAFHZCUAM447B2UTTE2QRYNNBDKHQ6AG2FWNL2P7KOYS6) | 3 | 6353681 (+1) | [d88d5118…](https://stellar.expert/explorer/testnet/tx/d88d5118e05a157630f7ff1ebc1f5e0bd45e62fcc1b99f3b1fcf3bb42aa66781) | PASS |
-| `claw-back` | forced transfer 600.0000000 FDT mule → victim | forcedTransfer | [GAQIT…VDDV](https://stellar.expert/explorer/testnet/account/GAQIT5I56SALZJ7VVBLENPUKQXZ7FVPGK7V6PKQNNJV5YCGIW2XHVDDV) | 3 | 6353681 (+1) | [e5f33701…](https://stellar.expert/explorer/testnet/tx/e5f3370171494d8da145a64f630364224de1236729a7c28f167199be98a34571) | PASS |
-| `lock-returned` | freeze 600.0000000 FDT of victim | partialFreezer | [GCLUN…OYS6](https://stellar.expert/explorer/testnet/account/GCLUNIAHRN2FAFHZCUAM447B2UTTE2QRYNNBDKHQ6AG2FWNL2P7KOYS6) | 5 | 6353682 (+2) | [42ddc1c2…](https://stellar.expert/explorer/testnet/tx/42ddc1c2e4b57e4958ef7decd4aef709061d191f98cc5b5b77fadf2f8faf3e4b) | PASS |
+| `freeze-mule` | freeze mule | freezer | [GDT3A…GVA6](https://stellar.expert/explorer/testnet/account/GDT3AF4UMJEUGDDPIRWHRUFDDO6DTHYXVNZCHX6RTBJUY5XIAY6KGVA6) | 3 | 6390247 (+1) | [42db95d0…](https://stellar.expert/explorer/testnet/tx/42db95d06f053f58a528e037b80489e4de4001b01381fd75e8303a365fb52c2f) | PASS |
+| `lock-victim-rest` | freeze the free balance of victim | partialFreezer | [GA6MW…MZAG](https://stellar.expert/explorer/testnet/account/GA6MW3XD5TPPCE5XYORBIBJHVZ5K6ZLWJHWVRQG35DEAOL3ISESXMZAG) | 3 | 6390247 (+1) | [91f19fc7…](https://stellar.expert/explorer/testnet/tx/91f19fc75c44cdb3aaffb5c66bbac78010322246b31f6e0b183e6c0dd3a6dbcd) | PASS |
+| `claw-back` | forced transfer the alerted amount mule → victim | forcedTransfer | [GA5YY…HPOE](https://stellar.expert/explorer/testnet/account/GA5YYUUPF53FZ7YLWHOHTNQI5QGS2PZFZYG45ADYUFRDT54HQHIHHPOE) | 3 | 6390247 (+1) | [3af9acb6…](https://stellar.expert/explorer/testnet/tx/3af9acb6766964edff3af941fc74680df4bf3b0bbcd69f39ca7eb8d76858c983) | PASS |
+| `lock-returned` | freeze the alerted amount of victim | partialFreezer | [GA6MW…MZAG](https://stellar.expert/explorer/testnet/account/GA6MW3XD5TPPCE5XYORBIBJHVZ5K6ZLWJHWVRQG35DEAOL3ISESXMZAG) | 5 | 6390248 (+2) | [af3c28dd…](https://stellar.expert/explorer/testnet/tx/af3c28dd99e3f7cccd185b98d1098e28ad2044a33643a6e6e2f406508b5f4347) | PASS |
 
 ## Containment checks
 
 | phase | check | observed | ledger | result |
 | --- | --- | --- | --- | --- |
-| contained | mule is frozen | true | 6353682 | PASS |
-| contained | balance of mule is 0.0000000 FDT | 0.0000000 FDT | 6353682 | PASS |
-| contained | balance of victim is 1000.0000000 FDT | 1000.0000000 FDT | 6353682 | PASS |
-| contained | frozen tokens of victim are 1000.0000000 FDT | 1000.0000000 FDT | 6353682 | PASS |
-| contained | transfer_from by attacker of 1.0000000 FDT victim → mule2 fails with InsufficientFreeTokens | InsufficientFreeTokens | 6353682 | PASS |
-| contained | transfer 1.0000000 FDT mule → mule2 fails with AddressFrozen | AddressFrozen | 6353682 | PASS |
+| contained | mule is frozen | true | 6390248 | PASS |
+| contained | balance of mule is 0.0000000 FDT | 0.0000000 FDT | 6390248 | PASS |
+| contained | balance of victim is 1000.0000000 FDT | 1000.0000000 FDT | 6390248 | PASS |
+| contained | frozen tokens of victim are 1000.0000000 FDT | 1000.0000000 FDT | 6390248 | PASS |
+| contained | transfer_from by attacker of 1.0000000 FDT victim → mule2 fails with InsufficientFreeTokens | InsufficientFreeTokens | 6390248 | PASS |
+| contained | transfer 1.0000000 FDT mule → mule2 fails with AddressFrozen | AddressFrozen | 6390248 | PASS |
 
 ## Timeline
 
 | ledger | time (UTC) | actor/role | action | tx |
 | --- | --- | --- | --- | --- |
-| 6353672 | 2026-12-20 18:40:16 | victim | onboard victim: deploy identity contract | [54d6c5a9…](https://stellar.expert/explorer/testnet/tx/54d6c5a99fbeef8ab47d72e8e099183228a28fe282e63961bb26c6a2a9622c6a) |
-| 6353672 | 2026-12-20 18:40:16 | mule | onboard mule: deploy identity contract | [c8f99998…](https://stellar.expert/explorer/testnet/tx/c8f99998d68f2a20f528dadc72c6ae11caea3c44634c273548d049146d756619) |
-| 6353672 | 2026-12-20 18:40:16 | mule2 | onboard mule2: deploy identity contract | [6d5539f8…](https://stellar.expert/explorer/testnet/tx/6d5539f812fe88923fe5b0646c5c38fbd79618b7b9a535af49552a0f194f3ffd) |
-| 6353673 | 2026-12-20 18:40:21 | victim | onboard victim: add claim (topic 1) | [3cb7a4f5…](https://stellar.expert/explorer/testnet/tx/3cb7a4f5d53a7333e4a44707e9a0b58147e43597a840bcbf6c9931cf38d4a726) |
-| 6353673 | 2026-12-20 18:40:21 | mule | onboard mule: add claim (topic 1) | [44e40ce6…](https://stellar.expert/explorer/testnet/tx/44e40ce6bdf2ca0cf1e5a35e249722d719d34da6a776a28bcbc400844c2d86c8) |
-| 6353673 | 2026-12-20 18:40:21 | mule2 | onboard mule2: add claim (topic 1) | [69830a9e…](https://stellar.expert/explorer/testnet/tx/69830a9ef87c750cf76e148f9c8d2c9fee2ac97d69fadcd3f40bf64892e6fd32) |
-| 6353674 | 2026-12-20 18:40:26 | manager | onboard mule2: register identity | [b4aafc36…](https://stellar.expert/explorer/testnet/tx/b4aafc36205031f51966189f92a62d75179c0b19b1079a7f2a9d00ed807c126c) |
-| 6353675 | 2026-12-20 18:40:31 | manager | onboard mule: register identity | [664f215b…](https://stellar.expert/explorer/testnet/tx/664f215b413787bb383319b850bac1c3ac2570e465d0aaaf5c6def1994a23173) |
-| 6353676 | 2026-12-20 18:40:36 | manager | onboard victim: register identity | [86b062da…](https://stellar.expert/explorer/testnet/tx/86b062da59a99fa5d7042a6add40994fe78ed47995d9e087c6034c8a538951c4) |
-| 6353677 | 2026-12-20 18:40:41 | minter | mint 1000.0000000 FDT to victim | [931aa575…](https://stellar.expert/explorer/testnet/tx/931aa57598fac994a3eea973a95d5b293b0f148ff8f7dc0e2c99a6e8c6349610) |
-| 6353678 | 2026-12-20 18:40:46 | victim | approve attacker to spend 1000.0000000 FDT of victim | [77995cb7…](https://stellar.expert/explorer/testnet/tx/77995cb75c0e035a7fa21deaa2c1e563a2b1dd3d8a92dea9d8f123950ce7484c) |
-| 6353680 | 2026-12-20 18:40:56 | attacker | transfer_from by attacker: 600.0000000 FDT victim → mule | [dfa560db…](https://stellar.expert/explorer/testnet/tx/dfa560db73cc6e34400c3b3e8804791104a39793e781975cbcc1b5d5c1f7947b) |
-| 6353681 | 2026-12-20 18:41:01 | freezer | freeze mule | [a6d06b94…](https://stellar.expert/explorer/testnet/tx/a6d06b947d1baa48d33338c0249c3219b5f819bcf87683fd7b39f7edaacc193d) |
-| 6353681 | 2026-12-20 18:41:01 | partialFreezer | freeze the free balance of victim | [d88d5118…](https://stellar.expert/explorer/testnet/tx/d88d5118e05a157630f7ff1ebc1f5e0bd45e62fcc1b99f3b1fcf3bb42aa66781) |
-| 6353681 | 2026-12-20 18:41:01 | forcedTransfer | forced transfer 600.0000000 FDT mule → victim | [e5f33701…](https://stellar.expert/explorer/testnet/tx/e5f3370171494d8da145a64f630364224de1236729a7c28f167199be98a34571) |
-| 6353682 | 2026-12-20 18:41:06 | partialFreezer | freeze 600.0000000 FDT of victim | [42ddc1c2…](https://stellar.expert/explorer/testnet/tx/42ddc1c2e4b57e4958ef7decd4aef709061d191f98cc5b5b77fadf2f8faf3e4b) |
+| 6390239 | 2026-12-22 21:27:32 | victim | onboard victim: deploy identity contract | [f017335b…](https://stellar.expert/explorer/testnet/tx/f017335b489cb4aee308f6b4d5a51ab1a870c2ea86c0b06748a2d88121c39a4d) |
+| 6390239 | 2026-12-22 21:27:32 | mule | onboard mule: deploy identity contract | [44fb15e9…](https://stellar.expert/explorer/testnet/tx/44fb15e915abe057fcc633bed7843bf8a28cf4311f9bd38d0712a7286b7f4fa4) |
+| 6390239 | 2026-12-22 21:27:32 | mule2 | onboard mule2: deploy identity contract | [40a265b8…](https://stellar.expert/explorer/testnet/tx/40a265b85db05683b847f7e7cc4d48036404553712b1d9532c9b4d6675352ab6) |
+| 6390240 | 2026-12-22 21:27:37 | victim | onboard victim: add claim (topic 1) | [04b0b322…](https://stellar.expert/explorer/testnet/tx/04b0b322ce512368acfee9c35be77f22681cfeb5986eb7717655afd11a3d74f2) |
+| 6390240 | 2026-12-22 21:27:37 | mule | onboard mule: add claim (topic 1) | [276bff50…](https://stellar.expert/explorer/testnet/tx/276bff5084ea5844621b15cd1bf92634699b4c56c4e50407d7fb49d9dee3add7) |
+| 6390240 | 2026-12-22 21:27:37 | mule2 | onboard mule2: add claim (topic 1) | [8c1ce1bf…](https://stellar.expert/explorer/testnet/tx/8c1ce1bf62db20ef518609853487e65d44d2eb37364b325f465e9cf4eaf7ea82) |
+| 6390241 | 2026-12-22 21:27:42 | manager | onboard mule2: register identity | [fa489e8d…](https://stellar.expert/explorer/testnet/tx/fa489e8da37b269e9412b0d52af924363d2a5cd9557913217cb1e3339d7509cf) |
+| 6390242 | 2026-12-22 21:27:47 | manager | onboard mule: register identity | [9c35acda…](https://stellar.expert/explorer/testnet/tx/9c35acdabb4437794f1cd7965993e30201813939c19a9c5bf9b77a76ae9e1a39) |
+| 6390243 | 2026-12-22 21:27:52 | manager | onboard victim: register identity | [d51ec678…](https://stellar.expert/explorer/testnet/tx/d51ec678d08c061570d2643265d70965dc71244f5f296c45de694c87076d5e1d) |
+| 6390244 | 2026-12-22 21:27:57 | minter | mint 1000.0000000 FDT to victim | [f7e6b400…](https://stellar.expert/explorer/testnet/tx/f7e6b4006b2d8e081800d35cf426c8abf03ff20a902f9eafafc55e80b124d7ee) |
+| 6390245 | 2026-12-22 21:28:02 | victim | approve attacker to spend 1000.0000000 FDT of victim | [893738e8…](https://stellar.expert/explorer/testnet/tx/893738e8434dff8a904887e9101c85562ba917adf59fd1a33207eaa3ee7ed18f) |
+| 6390246 | 2026-12-22 21:28:07 | attacker | transfer_from by attacker: 600.0000000 FDT victim → mule | [700fde67…](https://stellar.expert/explorer/testnet/tx/700fde67bec75697a624254f328f2bd146e92eaafa1f8c97f3fdcb41ecd7673d) |
+| 6390247 | 2026-12-22 21:28:12 | freezer | freeze mule | [42db95d0…](https://stellar.expert/explorer/testnet/tx/42db95d06f053f58a528e037b80489e4de4001b01381fd75e8303a365fb52c2f) |
+| 6390247 | 2026-12-22 21:28:12 | partialFreezer | freeze the free balance of victim | [91f19fc7…](https://stellar.expert/explorer/testnet/tx/91f19fc75c44cdb3aaffb5c66bbac78010322246b31f6e0b183e6c0dd3a6dbcd) |
+| 6390247 | 2026-12-22 21:28:12 | forcedTransfer | forced transfer the alerted amount mule → victim | [3af9acb6…](https://stellar.expert/explorer/testnet/tx/3af9acb6766964edff3af941fc74680df4bf3b0bbcd69f39ca7eb8d76858c983) |
+| 6390248 | 2026-12-22 21:28:17 | partialFreezer | freeze the alerted amount of victim | [af3c28dd…](https://stellar.expert/explorer/testnet/tx/af3c28dd99e3f7cccd185b98d1098e28ad2044a33643a6e6e2f406508b5f4347) |
 
 ## Signer contention
 
-- `partialFreezer` key [GCLUN…OYS6](https://stellar.expert/explorer/testnet/account/GCLUNIAHRN2FAFHZCUAM447B2UTTE2QRYNNBDKHQ6AG2FWNL2P7KOYS6) signed lock-victim-rest → lock-returned one after another: +1 ledgers between first and last
+- `partialFreezer` key [GA6MW…MZAG](https://stellar.expert/explorer/testnet/account/GA6MW3XD5TPPCE5XYORBIBJHVZ5K6ZLWJHWVRQG35DEAOL3ISESXMZAG) signed lock-victim-rest → lock-returned one after another: +1 ledgers between first and last
 
 ## Contracts
 
 | contract | id |
 | --- | --- |
-| RWA token | [CAFOEDTVFD3VTTKQDKN3TGVJQ7IPKFBCQTLSYJAESJDMLVNF7HW3PYUO](https://stellar.expert/explorer/testnet/contract/CAFOEDTVFD3VTTKQDKN3TGVJQ7IPKFBCQTLSYJAESJDMLVNF7HW3PYUO) |
-| identity registry storage | [CATGM72CFMDIPWBBNURSCM334YKJ3GI4CIKDAWACULSOGTO6YEAPMZ3S](https://stellar.expert/explorer/testnet/contract/CATGM72CFMDIPWBBNURSCM334YKJ3GI4CIKDAWACULSOGTO6YEAPMZ3S) |
-| identity verifier | [CBDC3JXTH6EIDUSIOR3EX3AXAODDKIBE7VO45FJENIMIUBYRDSJ5VQVD](https://stellar.expert/explorer/testnet/contract/CBDC3JXTH6EIDUSIOR3EX3AXAODDKIBE7VO45FJENIMIUBYRDSJ5VQVD) |
-| claim topics and issuers | [CAEFZZB37AG25PALXOR5P4R5KUXPSAGRL5SNYLN2S52XTV5Y42RSQXTS](https://stellar.expert/explorer/testnet/contract/CAEFZZB37AG25PALXOR5P4R5KUXPSAGRL5SNYLN2S52XTV5Y42RSQXTS) |
-| compliance | [CAZE5VRGUDB4PLIPE4ZVCHCPP3VLTKEQ545VYAYWSSHIXHAE6Z3UV25Y](https://stellar.expert/explorer/testnet/contract/CAZE5VRGUDB4PLIPE4ZVCHCPP3VLTKEQ545VYAYWSSHIXHAE6Z3UV25Y) |
-| claim issuer | [CAHLTG36VZ4IXO5FCXIRCR53ALYOESTAQYA6PJUC2E3QQBGN35FRIHVT](https://stellar.expert/explorer/testnet/contract/CAHLTG36VZ4IXO5FCXIRCR53ALYOESTAQYA6PJUC2E3QQBGN35FRIHVT) |
+| RWA token | [CA7MOKWB5UQNCOJ7FI46A64CRFWWPH4VQMOWU2O4DTTIVQCB77OJOAD3](https://stellar.expert/explorer/testnet/contract/CA7MOKWB5UQNCOJ7FI46A64CRFWWPH4VQMOWU2O4DTTIVQCB77OJOAD3) |
+| identity registry storage | [CBRGJCCDMAKOXWAN6Z4WMBQR3JLETYJNGGVMLP2JES4QPQ2HL2DCGAWT](https://stellar.expert/explorer/testnet/contract/CBRGJCCDMAKOXWAN6Z4WMBQR3JLETYJNGGVMLP2JES4QPQ2HL2DCGAWT) |
+| identity verifier | [CCK2GNYTBSVEPPBJINBUB4UZEUOA7PVFTCBRDWMFH6FPSPSH7RWUXPC5](https://stellar.expert/explorer/testnet/contract/CCK2GNYTBSVEPPBJINBUB4UZEUOA7PVFTCBRDWMFH6FPSPSH7RWUXPC5) |
+| claim topics and issuers | [CD7E444OLLQPOLVBBBRY5OUUNQ6II3QM4P33OZPMBJFGY75C7BBJAN6M](https://stellar.expert/explorer/testnet/contract/CD7E444OLLQPOLVBBBRY5OUUNQ6II3QM4P33OZPMBJFGY75C7BBJAN6M) |
+| compliance | [CCKKWFJCJ6KR55SV2UMGYSZ7IPCQRCEU6R7RIF3H3O4K4VFNQ5377JKU](https://stellar.expert/explorer/testnet/contract/CCKKWFJCJ6KR55SV2UMGYSZ7IPCQRCEU6R7RIF3H3O4K4VFNQ5377JKU) |
+| claim issuer | [CANQFZYACXYD4WJ4WRJDFJKYSWQIK6Z3AB23DBDZN7MWAR3UKO34C2BN](https://stellar.expert/explorer/testnet/contract/CANQFZYACXYD4WJ4WRJDFJKYSWQIK6Z3AB23DBDZN7MWAR3UKO34C2BN) |
 
 ---
 

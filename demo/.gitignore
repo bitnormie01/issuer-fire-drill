@@ -1,9 +1,0 @@
-.env
-.env.*
-!.env.example
-node_modules/
-build/
-exports/
-storage-state*.json
-
-__pycache__/

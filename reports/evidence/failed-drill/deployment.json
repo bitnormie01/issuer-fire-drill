@@ -1,0 +1,66 @@
+{
+  "network": "testnet",
+  "rpcUrl": "https://soroban-testnet.stellar.org",
+  "networkPassphrase": "Test SDF Network ; September 2015",
+  "token": {
+    "name": "Harbor Note",
+    "symbol": "HBN",
+    "decimals": 7
+  },
+  "contracts": {
+    "token": "CAMXEN7RELWHU3NK7BURJNSTLFMZY2A6SOM6VVAZ7UHOFYKV7GM4ROG2",
+    "identityRegistryStorage": "CBUQA66TXCCPF6KO5JAEK26AEMGWQ4CFKZUPZSJZGJUC6GRXK2DNC2AR",
+    "identityVerifier": "CBBLLZYBBYZ4CLEYYHDEININSIQXX6CTVTMIDI3KVWZBPPNB343LAIWW",
+    "claimTopicsAndIssuers": "CDXWPFLOOJWLVEGQPPJVGQJLOWHNQUQGPIJZX5RROK7VZ3P6P5MFQNQ5",
+    "compliance": "CDBUWJWIVR62XPH7OSF5FTV4SSDA4MWZEWNR43RSZWB6JTEQ3GJCDAI3",
+    "claimIssuer": "CAPCL2XAZZ2CLS4INGYJ5G4R2JW35H5ZZ4TRU3XFZ52GNHPRCV6VM62D"
+  },
+  "roles": {
+    "admin": {
+      "address": "GDUVAHOG5CS2QIJUYDK6S36D6RWCMPIZVRA2Z4VOY5R72OGYDMZDHILA",
+      "secretEnv": "FIRE_DRILL_ADMIN_SECRET"
+    },
+    "manager": {
+      "address": "GAZWFUKXESLO7I3XVCBNF5F2HBFK7QDLUFUQ7VTHLLIQQ2CGKOFU5H6T",
+      "secretEnv": "FIRE_DRILL_MANAGER_SECRET"
+    },
+    "minter": {
+      "address": "GDFPVFNROYL6WQCAA7K24LHQU5IK2YVB3PMYKQ7OLISCCO3YLVW5SPHC",
+      "secretEnv": "FIRE_DRILL_MINTER_SECRET"
+    },
+    "freezer": {
+      "address": "GDFPVFNROYL6WQCAA7K24LHQU5IK2YVB3PMYKQ7OLISCCO3YLVW5SPHC",
+      "secretEnv": "FIRE_DRILL_FREEZER_SECRET"
+    },
+    "partialFreezer": {
+      "address": "GDFPVFNROYL6WQCAA7K24LHQU5IK2YVB3PMYKQ7OLISCCO3YLVW5SPHC",
+      "secretEnv": "FIRE_DRILL_PARTIAL_FREEZER_SECRET"
+    },
+    "forcedTransfer": {
+      "address": "GDFPVFNROYL6WQCAA7K24LHQU5IK2YVB3PMYKQ7OLISCCO3YLVW5SPHC",
+      "secretEnv": "FIRE_DRILL_FORCED_TRANSFER_SECRET"
+    },
+    "recovery": {
+      "address": "GDFPVFNROYL6WQCAA7K24LHQU5IK2YVB3PMYKQ7OLISCCO3YLVW5SPHC",
+      "secretEnv": "FIRE_DRILL_RECOVERY_SECRET"
+    },
+    "pauser": {
+      "address": "GDFPVFNROYL6WQCAA7K24LHQU5IK2YVB3PMYKQ7OLISCCO3YLVW5SPHC",
+      "secretEnv": "FIRE_DRILL_FREEZER_SECRET"
+    }
+  },
+  "onboarding": {
+    "kind": "wizard-dev-claims",
+    "claimTopics": [
+      1
+    ],
+    "claimSigningSecretEnv": "FIRE_DRILL_CLAIM_SIGNING_SECRET_HEX",
+    "identityWasmHash": "b89c0ecc42342dd3e91cd9d0aac1dda32c3232293b7f7d393d1c94a2cbf087a9",
+    "countryCode": 756
+  },
+  "source": {
+    "kind": "byo",
+    "wizardCliVersion": "0.2.0",
+    "createdAt": "2026-12-22T21:09:07.042Z"
+  }
+}

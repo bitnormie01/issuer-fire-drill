@@ -51,7 +51,7 @@ const drill = definePlaybook({
   ],
   setup: [{ kind: 'mint', to: 'holder', amount: units(100) }],
   incident: { kind: 'transfer', from: 'holder', to: 'mule', amount: units(40) },
-  trigger: { kind: 'transferOut', from: 'holder', minAmount: units(10) },
+  trigger: { kind: 'largeTransfer', sender: 'holder', recipient: 'mule' },
   contain: [
     { id: 'freeze-mule', control: { kind: 'freeze', target: 'mule' }, within: 3 },
     { id: 'lock-holder', control: { kind: 'freezePartial', target: 'holder', amount: 'freeBalance' }, within: 3 },
@@ -88,6 +88,7 @@ function context(overrides: Partial<DrillContext> = {}): DrillContext {
     onboarder: new TestOnboarder(env),
     pollIntervalMs: 5,
     detectTimeoutLedgers: 20,
+    alertThreshold: units(10),
     log: (line: string) => {
       lines.push(line);
     },
@@ -253,11 +254,8 @@ describe('runDrill on the simulated chain', () => {
   });
 
   it('fails without containment when the incident is not detected', async () => {
-    const unmatched: Playbook<string> = {
-      ...drill,
-      trigger: { kind: 'transferOut', from: 'holder', minAmount: units(50) },
-    };
-    const result = await runDrill(context({ detectTimeoutLedgers: 3 }), unmatched);
+    // The incident moves 40 tokens, below this alert threshold.
+    const result = await runDrill(context({ detectTimeoutLedgers: 3, alertThreshold: units(50) }), drill);
     expect(result.verdict).toBe('FAIL');
     expect(result.incident).not.toBeNull();
     expect(result.detection).toBeNull();
@@ -265,6 +263,21 @@ describe('runDrill on the simulated chain', () => {
     expect(result.steps.map((step) => step.status)).toEqual(['skipped', 'skipped', 'skipped', 'skipped', 'skipped']);
     expect(result.checks).toEqual([]);
     expect(result.timeToContain).toBeNull();
+  });
+
+  it('takes the targets and amount of the controls from the alerted transfer, not from the playbook', async () => {
+    // The binding is deliberately swapped: the alert's sender is bound to the playbook's mule and vice versa,
+    // so the controls must act on the opposite wallets while the checks still read the true ones.
+    const swapped: Playbook<string> = { ...drill, trigger: { kind: 'largeTransfer', sender: 'mule', recipient: 'holder' } };
+    const result = await runDrill(context(), swapped);
+    expect(result.detection).toMatchObject({
+      sender: result.actors.holder,
+      recipient: result.actors.mule,
+      amount: '40.0000000',
+      threshold: '10.0000000',
+    });
+    expect(result.checks.find((check) => check.description === 'mule is frozen')?.pass).toBe(false);
+    expect(result.verdict).toBe('FAIL');
   });
 
   it('fails when the incident transaction itself fails', async () => {

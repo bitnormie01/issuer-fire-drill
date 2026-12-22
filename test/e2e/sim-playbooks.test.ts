@@ -1,3 +1,4 @@
+import { units } from '../../src/core/playbook.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { runDrill, type DrillContext } from '../../src/engine/runner.js';
 import { WizardDevClaimsOnboarder } from '../../src/identity/onboarder.js';
@@ -28,6 +29,7 @@ function context(): DrillContext {
     }),
     pollIntervalMs: 5,
     detectTimeoutLedgers: 20,
+    alertThreshold: units(200),
     log: () => undefined,
   };
 }

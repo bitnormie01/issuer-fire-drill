@@ -47,7 +47,7 @@ export function renderEnvFile(keys: ProvisionKeys): string {
   return `${lines.join('\n')}\n`;
 }
 
-// The env file is the only place the generated secrets ever live (spec §9, §16): owner-only, never overwritten
+// The env file is the only place the generated secrets ever live: owner-only, never overwritten
 // by accident.
 export function writeEnvFile(path: string, keys: ProvisionKeys, options: { force: boolean }): void {
   if (existsSync(path) && !options.force) {

@@ -28,6 +28,7 @@ import {
 import { parseContractErrorCode } from '../core/errors.js';
 import { scToAddress } from '../core/scval.js';
 import { TESTNET_PASSPHRASE } from '../core/types.js';
+import { RETRYABLE_FAILURES, failedResultCode, failureText, resultCode } from './failures.js';
 
 // The subset of @stellar/stellar-sdk 17.4.0 rpc.Server that RpcChain uses; tests pass a scripted fake.
 export interface RpcServerLike {
@@ -44,9 +45,49 @@ export interface RpcServerLike {
 const EVENTS_PAGE_LIMIT = 200;
 const SIMULATION_TIMEOUT_SECONDS = 60;
 const FUND_ATTEMPTS = 3;
+const READ_ATTEMPTS = 4;
+const SUBMIT_ATTEMPTS = 2;
+// Maximum inclusion fee per operation (0.001 XLM). Only the ledger's going rate is charged, so bidding above the
+// 100-stroop minimum costs nothing until testnet is busy.
+const INCLUSION_FEE = '10000';
+// Extra resource fee declared on top of the simulation, at most 5 XLM. Unused refundable fee is returned.
+const HEADROOM_CAP_STROOPS = 50_000_000n;
+const TRANSIENT_ERROR = /ECONNRESET|ETIMEDOUT|ECONNREFUSED|ENOTFOUND|EAI_AGAIN|fetch failed|socket hang up|status code (429|5\d\d)/i;
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+// The simulation quotes the resources for the ledger state it saw. A drill fires controls in parallel, so another
+// control can create an entry this one reads before it executes (seen on testnet: a partial freeze landed in the
+// same ledger just before a forced transfer, which then owed rent on the new frozen-balance entry and failed with
+// an insufficient refundable fee). Declaring up to twice the quoted resource fee absorbs that.
+export function withFeeHeadroom(tx: Transaction, networkPassphrase: string): Transaction {
+  const envelope = tx.toEnvelope();
+  if (envelope.type !== 'envelopeTypeTx' || envelope.value.tx.ext.type !== 'sorobanData') {
+    return tx;
+  }
+  const { sourceAccount, fee, seqNum, cond, memo, operations } = envelope.value.tx;
+  const data = envelope.value.tx.ext.value;
+  const quoted = data.resourceFee;
+  const extra = quoted < HEADROOM_CAP_STROOPS ? quoted : HEADROOM_CAP_STROOPS;
+  if (BigInt(fee) + extra > 0xffff_ffffn) {
+    return tx;
+  }
+  const padded = new xdr.SorobanTransactionData({ ext: data.ext, resources: data.resources, resourceFee: quoted + extra });
+  const body = new xdr.Transaction({
+    sourceAccount,
+    fee: Number(BigInt(fee) + extra),
+    seqNum,
+    cond,
+    memo,
+    operations,
+    ext: xdr.TransactionExt.sorobanData(padded),
+  });
+  return new Transaction(
+    xdr.TransactionEnvelope.envelopeTypeTx(new xdr.TransactionV1Envelope({ tx: body, signatures: [] })),
+    networkPassphrase,
+  );
 }
 
 function toChainEvent(event: rpc.Api.EventResponse, fallbackContractId: string): ChainEvent {
@@ -61,7 +102,7 @@ function toChainEvent(event: rpc.Api.EventResponse, fallbackContractId: string):
   };
 }
 
-// ChainPort for Stellar testnet over Soroban RPC (spec §5.2, §14). Every transaction from one signer waits for
+// ChainPort for Stellar testnet over Soroban RPC. Every transaction from one signer waits for
 // that signer's previous transaction to land or fail: Stellar Core accepts one pending transaction per account.
 export class RpcChain implements ChainPort {
   readonly mode = 'testnet' as const;
@@ -87,8 +128,22 @@ export class RpcChain implements ChainPort {
     this.txTimeoutMs = options.txTimeoutMs ?? 60_000;
   }
 
+  // Reads are safe to repeat, so a dropped connection or a rate limit does not abort a drill.
+  private async read<T>(request: () => Promise<T>): Promise<T> {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await request();
+      } catch (error) {
+        if (attempt >= READ_ATTEMPTS || !TRANSIENT_ERROR.test(messageOf(error))) {
+          throw error;
+        }
+        await sleep(this.pollIntervalMs * attempt);
+      }
+    }
+  }
+
   async latestLedger(): Promise<number> {
-    return (await this.server.getLatestLedger()).sequence;
+    return (await this.read(() => this.server.getLatestLedger())).sequence;
   }
 
   // Friendbot rate-limits bursts, so funding retries with a growing pause.
@@ -127,8 +182,8 @@ export class RpcChain implements ChainPort {
     const hash = Buffer.from(tx.hash()).toString('hex');
     const sent = await this.server.sendTransaction(tx);
     if (sent.status !== 'PENDING' && sent.status !== 'DUPLICATE') {
-      const reason = sent.errorResult?.result.type ?? sent.status;
-      throw new TxFailedError(`account merge rejected: ${reason}`, null, hash, null);
+      const reason = resultCode(sent.errorResult) ?? sent.status;
+      throw new TxFailedError(`account merge rejected: ${failureText(reason)}`, null, hash, null, reason);
     }
     await this.awaitResult(source.publicKey(), operation, hash, Date.now() + this.txTimeoutMs);
   }
@@ -140,8 +195,8 @@ export class RpcChain implements ChainPort {
 
   async simulate(sourceAddress: string, spec: InvokeSpec): Promise<SimResult> {
     const operation = new Contract(spec.contractId).call(spec.method, ...spec.args);
-    const sim = await this.server.simulateTransaction(
-      this.build(new Account(sourceAddress, '0'), operation, SIMULATION_TIMEOUT_SECONDS),
+    const sim = await this.read(() =>
+      this.server.simulateTransaction(this.build(new Account(sourceAddress, '0'), operation, SIMULATION_TIMEOUT_SECONDS)),
     );
     if (rpc.Api.isSimulationError(sim)) {
       return {
@@ -161,7 +216,9 @@ export class RpcChain implements ChainPort {
     }
     const filters = [filter];
     const events: ChainEvent[] = [];
-    let page = await this.server.getEvents({ startLedger: query.startLedger, filters, limit: EVENTS_PAGE_LIMIT });
+    let page = await this.read(() =>
+      this.server.getEvents({ startLedger: query.startLedger, filters, limit: EVENTS_PAGE_LIMIT }),
+    );
     for (;;) {
       for (const event of page.events) {
         events.push(toChainEvent(event, query.contractId));
@@ -169,7 +226,8 @@ export class RpcChain implements ChainPort {
       if (page.events.length < EVENTS_PAGE_LIMIT) {
         return { events, latestLedger: page.latestLedger };
       }
-      page = await this.server.getEvents({ cursor: page.cursor, filters, limit: EVENTS_PAGE_LIMIT });
+      const { cursor } = page;
+      page = await this.read(() => this.server.getEvents({ cursor, filters, limit: EVENTS_PAGE_LIMIT }));
     }
   }
 
@@ -216,20 +274,42 @@ export class RpcChain implements ChainPort {
   }
 
   private build(account: Account, operation: xdr.Operation, timeoutSeconds: number): Transaction {
-    return new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: this.networkPassphrase })
+    return new TransactionBuilder(account, { fee: INCLUSION_FEE, networkPassphrase: this.networkPassphrase })
       .addOperation(operation)
       .setTimeout(timeoutSeconds)
       .build();
   }
 
-  // Simulate (prepareTransaction), sign, send; rebuild with a fresh sequence on TRY_AGAIN_LATER or txBadSeq.
+  // A transaction that FAILED for a resource reason is simulated against the new state and sent once more.
   private async submit(signer: Keypair, operation: xdr.Operation): Promise<TxReceipt> {
+    let resubmittedAfter: TxReceipt['resubmittedAfter'];
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        const receipt = await this.submitOnce(signer, operation);
+        return resubmittedAfter === undefined ? receipt : { ...receipt, resubmittedAfter };
+      } catch (error) {
+        const retry =
+          attempt < SUBMIT_ATTEMPTS &&
+          error instanceof TxFailedError &&
+          error.hash !== null &&
+          error.resultCode !== null &&
+          RETRYABLE_FAILURES.has(error.resultCode);
+        if (!retry) {
+          throw error;
+        }
+        resubmittedAfter = { hash: error.hash, reason: failureText(error.resultCode) };
+      }
+    }
+  }
+
+  // Simulate (prepareTransaction), sign, send; rebuild with a fresh sequence on TRY_AGAIN_LATER or txBadSeq.
+  private async submitOnce(signer: Keypair, operation: xdr.Operation): Promise<TxReceipt> {
     const source = signer.publicKey();
     const deadline = Date.now() + this.txTimeoutMs;
     for (;;) {
       let account: Account;
       try {
-        account = await this.server.getAccount(source);
+        account = await this.read(() => this.server.getAccount(source));
       } catch (error) {
         throw new TxFailedError(`cannot load account ${source}: ${messageOf(error)}`, null, null, null);
       }
@@ -254,9 +334,10 @@ export class RpcChain implements ChainPort {
       if (sent.status === 'PENDING' || sent.status === 'DUPLICATE') {
         return this.awaitResult(source, operation, hash, deadline);
       }
-      const resultType = sent.errorResult?.result.type ?? null;
+      const resultType = resultCode(sent.errorResult);
       if (sent.status !== 'TRY_AGAIN_LATER' && resultType !== 'txBadSeq') {
-        throw new TxFailedError(`transaction rejected: ${resultType ?? sent.status}`, null, hash, null);
+        const reason = resultType ?? sent.status;
+        throw new TxFailedError(`transaction rejected: ${failureText(reason)}`, null, hash, null, resultType);
       }
       if (Date.now() >= deadline) {
         throw new TxFailedError(`timed out submitting transaction (${resultType ?? sent.status})`, null, hash, null);
@@ -269,7 +350,8 @@ export class RpcChain implements ChainPort {
   // does, the inner transaction bids 0 and a fee bump (64-bit fee) from the same account pays the resource fee.
   private async prepareSigned(signer: Keypair, tx: Transaction): Promise<Transaction | FeeBumpTransaction> {
     try {
-      const prepared = await this.server.prepareTransaction(tx);
+      const simulated = await this.read(() => this.server.prepareTransaction(tx));
+      const prepared = withFeeHeadroom(simulated, this.networkPassphrase);
       prepared.sign(signer);
       return prepared;
     } catch (error) {
@@ -314,7 +396,7 @@ export class RpcChain implements ChainPort {
         return { hash, ledger: response.ledger, closedAt: response.createdAt, returnValue: response.returnValue ?? null };
       }
       if (response !== null && response.status === rpc.Api.GetTransactionStatus.FAILED) {
-        throw await this.failure(source, operation, hash, response.ledger);
+        throw await this.failure(source, operation, hash, response.ledger, failedResultCode(response));
       }
       if (Date.now() >= deadline) {
         throw new TxFailedError(`timed out waiting for transaction ${hash}`, null, hash, null);
@@ -322,9 +404,15 @@ export class RpcChain implements ChainPort {
     }
   }
 
-  // A FAILED transaction carries no readable contract error, so re-simulate the same operation to recover it.
-  private async failure(source: string, operation: xdr.Operation, hash: string, ledger: number): Promise<TxFailedError> {
-    let detail = 'no contract error reported';
+  // The result code says which limit or check failed; re-simulating the operation recovers a contract error.
+  private async failure(
+    source: string,
+    operation: xdr.Operation,
+    hash: string,
+    ledger: number,
+    reason: string | null,
+  ): Promise<TxFailedError> {
+    let detail: string | null = null;
     let code: number | null = null;
     try {
       const sim = await this.server.simulateTransaction(
@@ -337,6 +425,13 @@ export class RpcChain implements ChainPort {
     } catch (error) {
       detail = `re-simulation failed: ${messageOf(error)}`;
     }
-    return new TxFailedError(`transaction ${hash} failed in ledger ${ledger}: ${detail}`, code, hash, ledger);
+    const why = [reason === null ? null : failureText(reason), detail].filter((part) => part !== null).join('; ');
+    return new TxFailedError(
+      `transaction ${hash} failed in ledger ${ledger}: ${why || 'the network gave no reason'}`,
+      code,
+      hash,
+      ledger,
+      reason,
+    );
   }
 }

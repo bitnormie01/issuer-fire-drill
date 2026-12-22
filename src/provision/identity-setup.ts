@@ -9,7 +9,7 @@ export interface ClaimIssuerSetup {
   readonly receipts: readonly TxReceipt[];
 }
 
-// Spec §9 step 7: the drill's own claim issuer, trusted by the CTI and holding the drill's claim-signing key.
+// The drill's own claim issuer, trusted by the CTI and holding the drill's claim-signing key.
 export async function setupClaimIssuer(input: {
   chain: ChainPort;
   admin: Keypair;

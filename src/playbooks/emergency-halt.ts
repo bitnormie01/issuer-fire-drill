@@ -1,6 +1,6 @@
 import { definePlaybook, units } from '../core/playbook.js';
 
-// Spec §7.3. forced_transfer ignores pause, so the tokens are seized while every holder transfer is halted.
+// Forced_transfer ignores pause, so the tokens are seized while every holder transfer is halted.
 export const emergencyHalt = definePlaybook({
   id: 'emergency-halt',
   title: 'Compromised integration: halt, seize, resume',
@@ -16,12 +16,12 @@ export const emergencyHalt = definePlaybook({
     { kind: 'mint', to: 'holderB', amount: units(1000) },
   ],
   incident: { kind: 'transfer', from: 'holderA', to: 'exploiter', amount: units(900) },
-  trigger: { kind: 'transferOut', from: 'holderA', minAmount: units(500) },
+  trigger: { kind: 'largeTransfer', sender: 'holderA', recipient: 'exploiter' },
   contain: [
     { id: 'halt', control: { kind: 'pause' }, within: 3 },
     {
       id: 'seize',
-      control: { kind: 'forcedTransfer', from: 'exploiter', to: 'holderA', amount: units(900) },
+      control: { kind: 'forcedTransfer', from: 'exploiter', to: 'holderA', amount: 'alertAmount' },
       within: 4,
       after: ['halt'],
     },

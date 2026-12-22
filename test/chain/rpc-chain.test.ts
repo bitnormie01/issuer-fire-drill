@@ -1,6 +1,7 @@
-import { Account, Contract, FeeBumpTransaction, Keypair, Networks, SorobanDataBuilder, StrKey, rpc, xdr, type Transaction } from '@stellar/stellar-sdk';
+import { Account, Contract, FeeBumpTransaction, Keypair, Networks, SorobanDataBuilder, StrKey, TransactionBuilder, rpc, xdr, type Transaction } from '@stellar/stellar-sdk';
 import { describe, expect, it } from 'vitest';
-import { RpcChain, type RpcServerLike } from '../../src/chain/rpc-chain.js';
+import { failureText, resultCode } from '../../src/chain/failures.js';
+import { RpcChain, withFeeHeadroom, type RpcServerLike } from '../../src/chain/rpc-chain.js';
 import { TxFailedError, type InvokeSpec } from '../../src/core/chain-port.js';
 import { addressVal, boolVal, bytesVal, i128Val, scToBool, symbolVal, topicFilterSegment } from '../../src/core/scval.js';
 import { TESTNET_PASSPHRASE, TESTNET_RPC_URL } from '../../src/core/types.js';
@@ -277,7 +278,7 @@ describe('RpcChain.invoke', () => {
     const server = new FakeServer();
     server.send = (_tx, hash) => sendResponse('ERROR', hash, txResult(xdr.TransactionResultResult.txInsufficientFee()));
     const error = await rejection(chainOn(server).invoke(Keypair.random(), SPEC));
-    expect(error.message).toBe('transaction rejected: txInsufficientFee');
+    expect(error.message).toContain('(txInsufficientFee)');
     expect(error.errorCode).toBeNull();
     expect(server.sent).toHaveLength(1);
   });
@@ -438,5 +439,96 @@ describe('RpcChain deploys and funding', () => {
     server.fundFailures = 3;
     const address = Keypair.random().publicKey();
     await expect(chainOn(server).fund(address)).rejects.toThrow(`friendbot could not fund ${address}: friendbot is busy`);
+  });
+});
+
+// The result of testnet transaction d81b3da1…, a claw-back that failed because its resource fee was quoted before
+// two parallel controls changed the ledger.
+const SHORT_FEE_RESULT = 'AAAAAAAALZT/////AAAAAQAAAAAAAAAY////+wAAAAA=';
+
+describe('resource fee headroom and failure decoding', () => {
+  const shortFee = (): xdr.TransactionResult => xdr.TransactionResult.fromXDR(SHORT_FEE_RESULT, 'base64');
+  const failedShort = (): TxResponse =>
+    ({ status: rpc.Api.GetTransactionStatus.FAILED, ledger: 9, createdAt: 45, resultXdr: shortFee() }) as unknown as TxResponse;
+
+  // What prepareTransaction returns: the built transaction plus Soroban data and its resource fee.
+  const withResourceFee = async (tx: Transaction, resourceFee: bigint): Promise<Transaction> =>
+    TransactionBuilder.cloneFrom(tx, {
+      fee: tx.fee,
+      sorobanData: new SorobanDataBuilder().setResourceFee(resourceFee).build(),
+      networkPassphrase: TESTNET_PASSPHRASE,
+    }).build();
+
+  it('names the failure in the real failed claw-back', () => {
+    const code = resultCode(shortFee());
+    expect(code).toBe('invokeHostFunctionInsufficientRefundableFee');
+    expect(failureText(code ?? '')).toContain('refundable resource fee ran out');
+  });
+
+  it('declares twice the quoted resource fee', async () => {
+    const server = new FakeServer();
+    server.prepare = (tx) => withResourceFee(tx, 1_253_619n);
+    await chainOn(server).invoke(Keypair.random(), SPEC);
+    const envelope = server.sent[0]?.toEnvelope();
+    if (envelope?.type !== 'envelopeTypeTx' || envelope.value.tx.ext.type !== 'sorobanData') {
+      throw new Error('expected a Soroban transaction');
+    }
+    expect(envelope.value.tx.ext.value.resourceFee).toBe(2_507_238n);
+    expect(server.sent[0]?.signatures).toHaveLength(1);
+  });
+
+  it('caps the extra fee at 5 XLM and leaves classic transactions alone', async () => {
+    const server = new FakeServer();
+    server.prepare = (tx) => withResourceFee(tx, 900_000_000n);
+    await chainOn(server).invoke(Keypair.random(), SPEC);
+    const sent = server.sent[0];
+    if (sent === undefined) {
+      throw new Error('nothing sent');
+    }
+    expect(BigInt(sent.fee)).toBeLessThan(960_000_000n);
+    expect(BigInt(sent.fee)).toBeGreaterThanOrEqual(950_000_000n);
+    server.prepare = async (tx) => tx;
+    await chainOn(server).invoke(Keypair.random(), SPEC);
+    const plain = server.sent[1];
+    expect(plain === undefined ? null : withFeeHeadroom(plain, TESTNET_PASSPHRASE)).toBe(plain);
+  });
+
+  it('simulates and sends once more after a resource failure, and records it', async () => {
+    const server = new FakeServer();
+    let polled = 0;
+    server.status = () => (++polled === 1 ? failedShort() : landed(10, null));
+    const receipt = await chainOn(server).invoke(Keypair.random(), SPEC);
+    expect(server.sent).toHaveLength(2);
+    expect(receipt.ledger).toBe(10);
+    expect(receipt.resubmittedAfter?.reason).toContain('invokeHostFunctionInsufficientRefundableFee');
+    expect(receipt.resubmittedAfter?.hash).toBe(Buffer.from(server.sent[0]?.hash() ?? new Uint8Array()).toString('hex'));
+  });
+
+  it('gives up after the second resource failure with a readable message', async () => {
+    const server = new FakeServer();
+    server.status = () => failedShort();
+    const error = await rejection(chainOn(server).invoke(Keypair.random(), SPEC));
+    expect(server.sent).toHaveLength(2);
+    expect(error.resultCode).toBe('invokeHostFunctionInsufficientRefundableFee');
+    expect(error.message).toContain('ledger state changed after simulation');
+  });
+
+  it('repeats a read after a dropped connection, but not after a contract error', async () => {
+    const server = new FakeServer();
+    let reads = 0;
+    server.getLatestLedger = async () => {
+      reads += 1;
+      if (reads === 1) {
+        throw new Error('fetch failed');
+      }
+      return { sequence: 7 } as unknown as rpc.Api.GetLatestLedgerResponse;
+    };
+    await expect(chainOn(server).latestLedger()).resolves.toBe(7);
+    server.getLatestLedger = async () => {
+      reads += 1;
+      throw new Error('HostError: Error(Contract, #302)');
+    };
+    await expect(chainOn(server).latestLedger()).rejects.toThrow('#302');
+    expect(reads).toBe(3);
   });
 });

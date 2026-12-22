@@ -1,6 +1,6 @@
 import { definePlaybook, units } from '../core/playbook.js';
 
-// Spec §7.2. Both freezes use the one Freezer key, so they serialize: the report shows that contention.
+// Both freezes use the one Freezer key, so they serialize: the report shows that contention.
 // recover_balance re-freezes the new wallet because the old one was frozen, hence 'unfreeze-new'.
 export const lostKey = definePlaybook({
   id: 'lost-key',
@@ -15,7 +15,7 @@ export const lostKey = definePlaybook({
   ],
   setup: [{ kind: 'mint', to: 'holder', amount: units(1000) }],
   incident: { kind: 'transfer', from: 'holder', to: 'mule', amount: units(300) },
-  trigger: { kind: 'transferOut', from: 'holder', minAmount: units(100) },
+  trigger: { kind: 'largeTransfer', sender: 'holder', recipient: 'mule' },
   contain: [
     { id: 'freeze-holder', control: { kind: 'freeze', target: 'holder' }, within: 3 },
     { id: 'freeze-mule', control: { kind: 'freeze', target: 'mule' }, within: 5 },
@@ -36,7 +36,7 @@ export const lostKey = definePlaybook({
     { id: 'unfreeze-new', control: { kind: 'unfreeze', target: 'holderNew' }, within: 7, after: ['move-balance'] },
     {
       id: 'return-stolen',
-      control: { kind: 'forcedTransfer', from: 'mule', to: 'holderNew', amount: units(300) },
+      control: { kind: 'forcedTransfer', from: 'mule', to: 'holderNew', amount: 'alertAmount' },
       within: 5,
       after: ['move-identity'],
     },

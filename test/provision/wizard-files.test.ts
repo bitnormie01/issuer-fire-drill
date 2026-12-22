@@ -81,7 +81,7 @@ function manifestJson(): Record<string, unknown> {
 }
 
 describe('Wizard config template', () => {
-  it('is the spec §9 config with an empty trusted-issuer list and every role placeholder', () => {
+  it('is the drill config with an empty trusted-issuer list and every role placeholder', () => {
     expect(WIZARD_TEMPLATE_PATH).toBe('wizard/drill-token.template.json');
     const template = readTemplate();
     for (const placeholder of PLACEHOLDERS) {

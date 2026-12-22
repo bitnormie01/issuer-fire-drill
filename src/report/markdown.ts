@@ -112,7 +112,7 @@ function timeline(result: DrillResult): TimelineEntry[] {
     .map(({ entry }) => entry);
 }
 
-// Spec §13: header, Scenario, Timing, Controls, Containment checks, Timeline, Signer contention,
+// Header, Scenario, Timing, Controls, Containment checks, Timeline, Signer contention,
 // Contracts, footer. Simulated reports carry the SIMULATED banner and no explorer links.
 export function renderMarkdown(result: DrillResult): string {
   const mode = result.mode;

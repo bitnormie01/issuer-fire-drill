@@ -4,7 +4,7 @@ import type { Deployment, RoleName } from '../core/types.js';
 
 const SEED_HEX = /^[0-9a-fA-F]{64}$/;
 
-// Every error names the env var, never its value (spec §10, §16).
+// Every error names the env var, never its value.
 
 // process.loadEnvFile never overrides a variable that is already set, so a value exported in the shell wins.
 export function loadEnvFileIfPresent(path: string): boolean {

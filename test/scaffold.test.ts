@@ -43,6 +43,7 @@ describe('package scaffold', () => {
       demo: 'node --import tsx src/cli.ts demo',
       'demo:sim': 'node --import tsx src/cli.ts demo --simulate',
       test: 'vitest run',
+      report: 'node --import tsx src/cli.ts report',
       typecheck: 'tsc --noEmit',
     });
   });
