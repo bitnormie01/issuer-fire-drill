@@ -5,6 +5,8 @@ testnet, lets a script detect it from the token's events, fires the freeze, claw
 controls with their real role keys, and writes a one-page report: what landed, how fast, what is proven
 contained, and what to fix.
 
+**Sample drill reports (no install):** [all three controls pass](https://bitnormie01.github.io/issuer-fire-drill/) · [a second, hand-made token](https://bitnormie01.github.io/issuer-fire-drill/second-deployment.html) · [a failed drill](https://bitnormie01.github.io/issuer-fire-drill/failed-drill.html)
+
 [![Watch the demo](demo/thumbnail.png)](demo/issuer-fire-drill.mp4)
 
 **Demo video:** [demo/issuer-fire-drill.mp4](demo/issuer-fire-drill.mp4) (2:47, synthetic narration).
