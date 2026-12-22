@@ -5,6 +5,9 @@ testnet, lets a script detect it from the token's events, fires the freeze, claw
 controls with their real role keys, and writes a one-page report: what landed, how fast, what is proven
 contained, and what to fix.
 
+[![Watch the demo](demo/thumbnail.png)](demo/issuer-fire-drill.mp4)
+
+**Demo video:** [demo/issuer-fire-drill.mp4](demo/issuer-fire-drill.mp4) (2:47, synthetic narration).
 **Sample report:** [docs/index.html](docs/index.html) (download and open it, or build it with `npm run report`).
 
 ## Who it is for, and the problem
@@ -48,7 +51,7 @@ that the attacker's next move is rejected, and findings such as one key queueing
 | Token made by `provision` ([report](docs/index.html)) | PASS, contained in 2 ledgers (10 s) | PASS, contained in 2 ledgers (10 s) | PASS, contained in 2 ledgers (10 s) |
 | Token made by hand, shared operations key ([report](docs/second-deployment.html)) | PASS, contained in 4 ledgers (20 s) | PASS, contained in 2 ledgers (10 s) | PASS, contained in 2 ledgers (10 s) |
 
-Reliability: `npm run demo` was run six times in a row on 2026-12-23 and passed 18 of 18 drills.
+Reliability: `npm run demo` was run six times in a row on 2026-12-22 and passed 18 of 18 drills.
 
 A drill that fails looks like this: with the Pauser role pointed at a key that does not hold it,
 [`emergency-halt` fails](docs/failed-drill.html) with `Unauthorized`, the drained 900 tokens stay with the
@@ -221,7 +224,7 @@ Behind the committed reports:
 
 Second deployment token (HBN): [CAMXEN7RELWHU3NK7BURJNSTLFMZY2A6SOM6VVAZ7UHOFYKV7GM4ROG2](https://stellar.expert/explorer/testnet/contract/CAMXEN7RELWHU3NK7BURJNSTLFMZY2A6SOM6VVAZ7UHOFYKV7GM4ROG2).
 
-Instances and code were TTL-extended on 2026-12-23 by 1,500,000 ledgers (roughly 85 days). A testnet reset erases
+Instances and code were TTL-extended on 2026-12-22 by 1,500,000 ledgers (roughly 85 days). A testnet reset erases
 everything; `npm run demo` recreates it.
 
 ## Built at Stellar Hacks: Full Orbit

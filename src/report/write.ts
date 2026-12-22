@@ -35,7 +35,7 @@ export function writeHtml(results: readonly DrillResult[], htmlPath: string): vo
   writeFileSync(htmlPath, renderHtml(results), 'utf8');
 }
 
-// Reads the drill results (the JSON files a run writes) of a folder, in playbook file order.
+// Reads the drill results (the JSON files a run writes) of a folder, in the order the drills ran.
 export function readResults(dir: string): DrillResult[] {
   const results: DrillResult[] = [];
   for (const name of readdirSync(dir).filter((file) => file.endsWith('.json')).sort()) {
@@ -47,5 +47,5 @@ export function readResults(dir: string): DrillResult[] {
   if (results.length === 0) {
     throw new Error(`no drill results (*.json) in ${dir}`);
   }
-  return results;
+  return results.sort((a, b) => String(a.startedAt).localeCompare(String(b.startedAt)));
 }
