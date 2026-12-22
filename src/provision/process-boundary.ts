@@ -6,7 +6,12 @@ import type { ProcessResult, RunProcessOptions } from './process.js';
 
 type Run = (command: string, args: readonly string[], options: RunProcessOptions) => Promise<ProcessResult>;
 
-const TOOL_ENV = new Set('PATH PATHEXT SYSTEMROOT WINDIR COMSPEC HOME USERPROFILE APPDATA LOCALAPPDATA TEMP TMP TMPDIR LANG LC_ALL CARGO_HOME RUSTUP_HOME XDG_CACHE_HOME'.split(' '));
+// PROGRAMDATA and PROGRAMFILES* are how rustc finds the MSVC linker on Windows; without them it runs the
+// `link` on Git Bash's PATH (GNU coreutils) and every contract build fails.
+const TOOL_ENV = new Set([
+  ...'PATH PATHEXT SYSTEMROOT WINDIR COMSPEC HOME USERPROFILE APPDATA LOCALAPPDATA TEMP TMP TMPDIR'.split(' '),
+  ...'PROGRAMDATA PROGRAMFILES PROGRAMFILES(X86) LANG LC_ALL CARGO_HOME RUSTUP_HOME XDG_CACHE_HOME'.split(' '),
+]);
 export function toolEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return Object.fromEntries(Object.entries(env).filter(([name]) => TOOL_ENV.has(name.toUpperCase())));
 }
