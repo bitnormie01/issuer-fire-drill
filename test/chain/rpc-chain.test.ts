@@ -1,4 +1,4 @@
-import { Account, Contract, Keypair, Networks, SorobanDataBuilder, StrKey, rpc, xdr, type Transaction } from '@stellar/stellar-sdk';
+import { Account, Contract, FeeBumpTransaction, Keypair, Networks, SorobanDataBuilder, StrKey, rpc, xdr, type Transaction } from '@stellar/stellar-sdk';
 import { describe, expect, it } from 'vitest';
 import { RpcChain, type RpcServerLike } from '../../src/chain/rpc-chain.js';
 import { TxFailedError, type InvokeSpec } from '../../src/core/chain-port.js';
@@ -83,6 +83,7 @@ function eventPage(count: number, start: number, cursor: string, latestLedger: n
 class FakeServer implements RpcServerLike {
   readonly calls: string[] = [];
   readonly sent: Transaction[] = [];
+  readonly bumped: FeeBumpTransaction[] = [];
   readonly simulated: Transaction[] = [];
   readonly eventRequests: rpc.Api.GetEventsRequest[] = [];
   readonly funded: string[] = [];
@@ -115,9 +116,13 @@ class FakeServer implements RpcServerLike {
     return this.simulation(tx);
   }
 
-  async sendTransaction(tx: Transaction): Promise<SendResponse> {
+  async sendTransaction(tx: Transaction | FeeBumpTransaction): Promise<SendResponse> {
     const hash = Buffer.from(tx.hash()).toString('hex');
     this.calls.push(`sendTransaction ${hash}`);
+    if (tx instanceof FeeBumpTransaction) {
+      this.bumped.push(tx);
+      return sendResponse('PENDING', hash);
+    }
     this.sent.push(tx);
     return this.send(tx, hash);
   }
@@ -373,6 +378,28 @@ describe('RpcChain deploys and funding', () => {
     const result = await chainOn(server).uploadWasm(Keypair.random(), Buffer.from('wasm-bytes'));
     expect(result).toBe('ab'.repeat(32));
     expect(server.sent[0]?.operations.map((operation) => operation.type)).toEqual(['invokeHostFunction']);
+  });
+
+  it('wraps an upload priced above the uint32 fee limit in a fee bump with a zero-fee inner transaction', async () => {
+    const server = new FakeServer();
+    const hash = Buffer.alloc(32, 0xcd);
+    server.returnValue = bytesVal(hash);
+    server.prepare = async () => {
+      throw new Error('Total fee (baseFee * operations + resourceFee) exceeds the maximum uint32 value (4294967295).');
+    };
+    server.simulation = () => ({
+      ...simSuccess(boolVal(true)),
+      transactionData: new SorobanDataBuilder().setResourceFee(15_000_000_000n),
+    });
+    const signer = Keypair.random();
+    await expect(chainOn(server).uploadWasm(signer, Buffer.from('wasm-bytes'))).resolves.toBe('cd'.repeat(32));
+    expect(server.sent).toEqual([]);
+    const bump = server.bumped[0];
+    expect(bump?.feeSource).toBe(signer.publicKey());
+    expect(BigInt(bump?.fee ?? 0)).toBeGreaterThan(15_000_000_000n);
+    expect(bump?.innerTransaction.fee).toBe('0');
+    expect(bump?.signatures).toHaveLength(1);
+    expect(bump?.innerTransaction.signatures).toHaveLength(1);
   });
 
   it('deploys a contract and returns its C… id with the receipt', async () => {

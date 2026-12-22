@@ -5,13 +5,14 @@ import {
   Address,
   BASE_FEE,
   Contract,
+  FeeBumpTransaction,
   Keypair,
   Operation,
+  Transaction,
   TransactionBuilder,
   rpc,
   scValToNative,
-  type Transaction,
-  type xdr,
+  xdr,
 } from '@stellar/stellar-sdk';
 import {
   TxFailedError,
@@ -33,7 +34,7 @@ export interface RpcServerLike {
   getAccount(address: string): Promise<Account>;
   prepareTransaction(tx: Transaction): Promise<Transaction>;
   simulateTransaction(tx: Transaction): Promise<rpc.Api.SimulateTransactionResponse>;
-  sendTransaction(tx: Transaction): Promise<rpc.Api.SendTransactionResponse>;
+  sendTransaction(tx: Transaction | FeeBumpTransaction): Promise<rpc.Api.SendTransactionResponse>;
   getTransaction(hash: string): Promise<rpc.Api.GetTransactionResponse>;
   getEvents(request: rpc.Api.GetEventsRequest): Promise<rpc.Api.GetEventsResponse>;
   getLatestLedger(): Promise<rpc.Api.GetLatestLedgerResponse>;
@@ -234,14 +235,13 @@ export class RpcChain implements ChainPort {
       }
       // The transaction expires when this call gives up, so a timed-out transaction can never land later.
       const timeoutSeconds = Math.max(1, Math.ceil((deadline - Date.now()) / 1000));
-      let prepared: Transaction;
+      let prepared: Transaction | FeeBumpTransaction;
       try {
-        prepared = await this.server.prepareTransaction(this.build(account, operation, timeoutSeconds));
+        prepared = await this.prepareSigned(signer, this.build(account, operation, timeoutSeconds));
       } catch (error) {
         const message = messageOf(error);
         throw new TxFailedError(message, parseContractErrorCode(message), null, null);
       }
-      prepared.sign(signer);
       const hash = Buffer.from(prepared.hash()).toString('hex');
       let sent: rpc.Api.SendTransactionResponse;
       try {
@@ -262,6 +262,37 @@ export class RpcChain implements ChainPort {
         throw new TxFailedError(`timed out submitting transaction (${resultType ?? sent.status})`, null, hash, null);
       }
       await sleep(this.pollIntervalMs);
+    }
+  }
+
+  // Testnet rent can price a Wasm upload above the uint32 fee of a plain transaction. Then, as the Stellar CLI
+  // does, the inner transaction bids 0 and a fee bump (64-bit fee) from the same account pays the resource fee.
+  private async prepareSigned(signer: Keypair, tx: Transaction): Promise<Transaction | FeeBumpTransaction> {
+    try {
+      const prepared = await this.server.prepareTransaction(tx);
+      prepared.sign(signer);
+      return prepared;
+    } catch (error) {
+      if (!messageOf(error).includes('maximum uint32')) {
+        throw error;
+      }
+      const sim = await this.server.simulateTransaction(tx);
+      const envelope = tx.toEnvelope();
+      // Authorization entries would be lost on this path; a Wasm upload has none.
+      if (!rpc.Api.isSimulationSuccess(sim) || envelope.type !== 'envelopeTypeTx' || sim.result?.auth.length) {
+        throw error;
+      }
+      const { sourceAccount, seqNum, cond, memo, operations } = envelope.value.tx;
+      const ext = xdr.TransactionExt.sorobanData(sim.transactionData.build());
+      const body = new xdr.Transaction({ sourceAccount, fee: 0, seqNum, cond, memo, operations, ext });
+      const inner = new Transaction(
+        xdr.TransactionEnvelope.envelopeTypeTx(new xdr.TransactionV1Envelope({ tx: body, signatures: [] })),
+        this.networkPassphrase,
+      );
+      inner.sign(signer);
+      const bump = TransactionBuilder.buildFeeBumpTransaction(signer, BASE_FEE, inner, this.networkPassphrase);
+      bump.sign(signer);
+      return bump;
     }
   }
 
