@@ -1,0 +1,81 @@
+{
+  "project": "issuer-fire-drill",
+  "spec": "docs/superpowers/specs/2026-12-23-issuer-fire-drill-as-built-design.md",
+  "subsystems": [
+    "verify"
+  ],
+  "tasks": [
+    {
+      "id": "verify:1",
+      "subsystem": "verify",
+      "title": "Run offline unit suite",
+      "plan": "docs/superpowers/plans/2026-12-23-issuer-fire-drill-verification.md",
+      "depends_on": [],
+      "effort": "low",
+      "model_tier": "fast",
+      "files": {
+        "create": [],
+        "modify": [],
+        "test": []
+      },
+      "provides": [],
+      "requires": [],
+      "gate": {
+        "run": "npm test",
+        "expect": "Tests  311 passed (311)"
+      },
+      "commit": "docs: record issuer-fire-drill verification 1",
+      "human_gate": false,
+      "allow_empty": true,
+      "status": "pending"
+    },
+    {
+      "id": "verify:2",
+      "subsystem": "verify",
+      "title": "Run TypeScript typecheck",
+      "plan": "docs/superpowers/plans/2026-12-23-issuer-fire-drill-verification.md",
+      "depends_on": [],
+      "effort": "low",
+      "model_tier": "fast",
+      "files": {
+        "create": [],
+        "modify": [],
+        "test": []
+      },
+      "provides": [],
+      "requires": [],
+      "gate": {
+        "run": "npm run typecheck && node -e \"console.log('PASS_TYPECHECK')\"",
+        "expect": "PASS_TYPECHECK"
+      },
+      "commit": "docs: record issuer-fire-drill verification 2",
+      "human_gate": false,
+      "allow_empty": true,
+      "status": "pending"
+    },
+    {
+      "id": "verify:3",
+      "subsystem": "verify",
+      "title": "Run simulator playbooks",
+      "plan": "docs/superpowers/plans/2026-12-23-issuer-fire-drill-verification.md",
+      "depends_on": [],
+      "effort": "low",
+      "model_tier": "fast",
+      "files": {
+        "create": [],
+        "modify": [],
+        "test": []
+      },
+      "provides": [],
+      "requires": [],
+      "gate": {
+        "run": "npm run demo:sim",
+        "expect": "3/3 playbooks PASS"
+      },
+      "commit": "docs: record issuer-fire-drill verification 3",
+      "human_gate": false,
+      "allow_empty": true,
+      "status": "pending"
+    }
+  ]
+}

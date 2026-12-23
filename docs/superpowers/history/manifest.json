@@ -1,0 +1,1170 @@
+{
+  "project": "issuer-fire-drill",
+  "spec": "docs/superpowers/specs/2026-12-18-issuer-fire-drill-design.md",
+  "subsystems": [
+    "engine",
+    "drills",
+    "testnet",
+    "ship"
+  ],
+  "tasks": [
+    {
+      "id": "engine:1",
+      "subsystem": "engine",
+      "title": "Scaffold the TypeScript ESM package",
+      "plan": "docs/superpowers/plans/2026-12-18-engine.md",
+      "depends_on": [],
+      "effort": "low",
+      "model_tier": "fast",
+      "files": {
+        "create": [
+          "package.json",
+          "package-lock.json",
+          "tsconfig.json",
+          "vitest.config.ts",
+          ".gitignore",
+          "LICENSE"
+        ],
+        "modify": [],
+        "test": [
+          "test/scaffold.test.ts"
+        ]
+      },
+      "provides": [
+        "package.json scripts: test, typecheck, fire-drill, demo, demo:sim"
+      ],
+      "requires": [],
+      "gate": {
+        "run": "npx vitest run test/scaffold.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "chore: scaffold TypeScript ESM package",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "engine:2",
+      "subsystem": "engine",
+      "title": "Core domain types and chain port",
+      "plan": "docs/superpowers/plans/2026-12-18-engine.md",
+      "depends_on": [
+        "engine:1"
+      ],
+      "effort": "low",
+      "files": {
+        "create": [
+          "src/core/types.ts",
+          "src/core/chain-port.ts"
+        ],
+        "modify": [],
+        "test": [
+          "test/core/chain-port.test.ts"
+        ]
+      },
+      "provides": [
+        "src/core/types.ts: RoleName, ROLE_NAMES, TESTNET_PASSPHRASE, TESTNET_RPC_URL, RoleRef, DeploymentContracts, Deployment",
+        "src/core/chain-port.ts: InvokeSpec, TxReceipt, SimResult, ChainEvent, EventQuery, EventPage, DeployResult, ChainPort, TxFailedError"
+      ],
+      "requires": [],
+      "gate": {
+        "run": "npx vitest run test/core/chain-port.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "feat(core): domain types and chain port",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "engine:3",
+      "subsystem": "engine",
+      "title": "Playbook DSL and drill result types",
+      "plan": "docs/superpowers/plans/2026-12-18-engine.md",
+      "depends_on": [
+        "engine:2"
+      ],
+      "effort": "medium",
+      "files": {
+        "create": [
+          "src/core/playbook.ts",
+          "src/core/result.ts",
+          "test/fixtures/misspelled-actor.ts",
+          "test/fixtures/valid-playbook.ts"
+        ],
+        "modify": [],
+        "test": [
+          "test/core/playbook.test.ts"
+        ]
+      },
+      "provides": [
+        "src/core/playbook.ts: Units, TOKEN_DECIMALS, units, formatUnits, ContractErrorName, ActorSpec, SetupStep, IncidentAction, TransferOutTrigger, Control, ControlKind, CONTROL_ROLE, ResponseStep, Check, Playbook, PlaybookInput, PlaybookError, definePlaybook",
+        "src/core/result.ts: StepPhase, StepStatus, StepResult, CheckResult, TxRef, Contention, Detection, Duration, DrillResult"
+      ],
+      "requires": [
+        "src/core/types.ts: RoleName, ROLE_NAMES, TESTNET_PASSPHRASE, TESTNET_RPC_URL, RoleRef, DeploymentContracts, Deployment"
+      ],
+      "gate": {
+        "run": "npx vitest run test/core/playbook.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "feat(core): typed playbook DSL and drill result model",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "engine:4",
+      "subsystem": "engine",
+      "title": "Contract error codes and ScVal helpers",
+      "plan": "docs/superpowers/plans/2026-12-18-engine.md",
+      "depends_on": [
+        "engine:1"
+      ],
+      "effort": "medium",
+      "files": {
+        "create": [
+          "src/core/errors.ts",
+          "src/core/scval.ts"
+        ],
+        "modify": [],
+        "test": [
+          "test/core/errors.test.ts",
+          "test/core/scval.test.ts"
+        ]
+      },
+      "provides": [
+        "src/core/errors.ts: CONTRACT_ERRORS, parseContractErrorCode, contractErrorName",
+        "src/core/scval.ts: addressVal, i128Val, u32Val, boolVal, symbolVal, bytesVal, stringVal, u32VecVal, countryProfilesVal, topicFilterSegment, scToBigInt, scToBool, scToAddress, scToSymbol"
+      ],
+      "requires": [],
+      "gate": {
+        "run": "npx vitest run test/core/errors.test.ts test/core/scval.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "feat(core): contract error codes and ScVal helpers",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "engine:5",
+      "subsystem": "engine",
+      "title": "In-memory OZ RWA token model",
+      "plan": "docs/superpowers/plans/2026-12-18-engine.md",
+      "depends_on": [
+        "engine:2",
+        "engine:4"
+      ],
+      "effort": "high",
+      "files": {
+        "create": [
+          "src/sim/rwa-model.ts"
+        ],
+        "modify": [],
+        "test": [
+          "test/sim/rwa-model.test.ts"
+        ]
+      },
+      "provides": [
+        "src/sim/rwa-model.ts: WasmKind, SimContractError, SimEmittedEvent, RwaModelConfig, ModelCallResult, RwaModel"
+      ],
+      "requires": [
+        "src/core/types.ts: RoleName, ROLE_NAMES, TESTNET_PASSPHRASE, TESTNET_RPC_URL, RoleRef, DeploymentContracts, Deployment",
+        "src/core/scval.ts: addressVal, i128Val, u32Val, boolVal, symbolVal, bytesVal, stringVal, u32VecVal, countryProfilesVal, topicFilterSegment, scToBigInt, scToBool, scToAddress, scToSymbol"
+      ],
+      "gate": {
+        "run": "npx vitest run test/sim/rwa-model.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "feat(sim): in-memory OZ RWA token model",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "engine:6",
+      "subsystem": "engine",
+      "title": "Simulated ledger chain and environment",
+      "plan": "docs/superpowers/plans/2026-12-18-engine.md",
+      "depends_on": [
+        "engine:2",
+        "engine:4",
+        "engine:5"
+      ],
+      "effort": "high",
+      "files": {
+        "create": [
+          "src/sim/sim-chain.ts"
+        ],
+        "modify": [],
+        "test": [
+          "test/sim/sim-chain.test.ts"
+        ]
+      },
+      "provides": [
+        "src/sim/sim-chain.ts: SimChain, SimEnvironment, createSimEnvironment"
+      ],
+      "requires": [
+        "src/core/types.ts: RoleName, ROLE_NAMES, TESTNET_PASSPHRASE, TESTNET_RPC_URL, RoleRef, DeploymentContracts, Deployment",
+        "src/core/chain-port.ts: InvokeSpec, TxReceipt, SimResult, ChainEvent, EventQuery, EventPage, DeployResult, ChainPort, TxFailedError",
+        "src/core/scval.ts: addressVal, i128Val, u32Val, boolVal, symbolVal, bytesVal, stringVal, u32VecVal, countryProfilesVal, topicFilterSegment, scToBigInt, scToBool, scToAddress, scToSymbol",
+        "src/sim/rwa-model.ts: WasmKind, SimContractError, SimEmittedEvent, RwaModelConfig, ModelCallResult, RwaModel"
+      ],
+      "gate": {
+        "run": "npx vitest run test/sim/sim-chain.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "feat(sim): simulated ledger chain and token environment",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "engine:7",
+      "subsystem": "engine",
+      "title": "Control and setup invocation mapping",
+      "plan": "docs/superpowers/plans/2026-12-18-engine.md",
+      "depends_on": [
+        "engine:2",
+        "engine:3",
+        "engine:4"
+      ],
+      "effort": "medium",
+      "files": {
+        "create": [
+          "src/engine/invocations.ts"
+        ],
+        "modify": [],
+        "test": [
+          "test/engine/invocations.test.ts"
+        ]
+      },
+      "provides": [
+        "src/engine/invocations.ts: ActorBook, controlInvocation, setupInvocation, incidentInvocation, readInvocation, describeControl"
+      ],
+      "requires": [
+        "src/core/chain-port.ts: InvokeSpec, TxReceipt, SimResult, ChainEvent, EventQuery, EventPage, DeployResult, ChainPort, TxFailedError",
+        "src/core/playbook.ts: Units, TOKEN_DECIMALS, units, formatUnits, ContractErrorName, ActorSpec, SetupStep, IncidentAction, TransferOutTrigger, Control, ControlKind, CONTROL_ROLE, ResponseStep, Check, Playbook, PlaybookInput, PlaybookError, definePlaybook",
+        "src/core/scval.ts: addressVal, i128Val, u32Val, boolVal, symbolVal, bytesVal, stringVal, u32VecVal, countryProfilesVal, topicFilterSegment, scToBigInt, scToBool, scToAddress, scToSymbol"
+      ],
+      "gate": {
+        "run": "npx vitest run test/engine/invocations.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "feat(engine): map controls to contract invocations",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "engine:8",
+      "subsystem": "engine",
+      "title": "Transfer event watcher",
+      "plan": "docs/superpowers/plans/2026-12-18-engine.md",
+      "depends_on": [
+        "engine:2",
+        "engine:4"
+      ],
+      "effort": "medium",
+      "files": {
+        "create": [
+          "src/engine/watcher.ts"
+        ],
+        "modify": [],
+        "test": [
+          "test/engine/watcher.test.ts"
+        ]
+      },
+      "provides": [
+        "src/engine/watcher.ts: TransferEvent, decodeTransferEvent, waitForTransfer, DetectionTimeoutError"
+      ],
+      "requires": [
+        "src/core/chain-port.ts: InvokeSpec, TxReceipt, SimResult, ChainEvent, EventQuery, EventPage, DeployResult, ChainPort, TxFailedError",
+        "src/core/scval.ts: addressVal, i128Val, u32Val, boolVal, symbolVal, bytesVal, stringVal, u32VecVal, countryProfilesVal, topicFilterSegment, scToBigInt, scToBool, scToAddress, scToSymbol"
+      ],
+      "gate": {
+        "run": "npx vitest run test/engine/watcher.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "feat(engine): reactive transfer watcher",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "engine:9",
+      "subsystem": "engine",
+      "title": "Per-signer step scheduler",
+      "plan": "docs/superpowers/plans/2026-12-18-engine.md",
+      "depends_on": [
+        "engine:1"
+      ],
+      "effort": "medium",
+      "files": {
+        "create": [
+          "src/engine/scheduler.ts"
+        ],
+        "modify": [],
+        "test": [
+          "test/engine/scheduler.test.ts"
+        ]
+      },
+      "provides": [
+        "src/engine/scheduler.ts: ScheduledStep, StepRunOutcome, runScheduled"
+      ],
+      "requires": [],
+      "gate": {
+        "run": "npx vitest run test/engine/scheduler.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "feat(engine): dependency-aware per-signer scheduler",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "engine:10",
+      "subsystem": "engine",
+      "title": "Containment checks",
+      "plan": "docs/superpowers/plans/2026-12-18-engine.md",
+      "depends_on": [
+        "engine:2",
+        "engine:3",
+        "engine:4",
+        "engine:6",
+        "engine:7"
+      ],
+      "effort": "medium",
+      "files": {
+        "create": [
+          "src/engine/checks.ts"
+        ],
+        "modify": [],
+        "test": [
+          "test/engine/checks.test.ts"
+        ]
+      },
+      "provides": [
+        "src/engine/checks.ts: evaluateCheck, describeCheck"
+      ],
+      "requires": [
+        "src/core/chain-port.ts: InvokeSpec, TxReceipt, SimResult, ChainEvent, EventQuery, EventPage, DeployResult, ChainPort, TxFailedError",
+        "src/core/playbook.ts: Units, TOKEN_DECIMALS, units, formatUnits, ContractErrorName, ActorSpec, SetupStep, IncidentAction, TransferOutTrigger, Control, ControlKind, CONTROL_ROLE, ResponseStep, Check, Playbook, PlaybookInput, PlaybookError, definePlaybook",
+        "src/core/result.ts: StepPhase, StepStatus, StepResult, CheckResult, TxRef, Contention, Detection, Duration, DrillResult",
+        "src/core/errors.ts: CONTRACT_ERRORS, parseContractErrorCode, contractErrorName",
+        "src/core/scval.ts: addressVal, i128Val, u32Val, boolVal, symbolVal, bytesVal, stringVal, u32VecVal, countryProfilesVal, topicFilterSegment, scToBigInt, scToBool, scToAddress, scToSymbol",
+        "src/sim/sim-chain.ts: SimChain, SimEnvironment, createSimEnvironment",
+        "src/engine/invocations.ts: ActorBook, controlInvocation, setupInvocation, incidentInvocation, readInvocation, describeControl"
+      ],
+      "gate": {
+        "run": "npx vitest run test/engine/checks.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "feat(engine): containment checks",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "engine:11",
+      "subsystem": "engine",
+      "title": "Drill runner",
+      "plan": "docs/superpowers/plans/2026-12-18-engine.md",
+      "depends_on": [
+        "engine:2",
+        "engine:3",
+        "engine:4",
+        "engine:6",
+        "engine:7",
+        "engine:8",
+        "engine:9",
+        "engine:10"
+      ],
+      "effort": "high",
+      "files": {
+        "create": [
+          "src/engine/runner.ts"
+        ],
+        "modify": [],
+        "test": [
+          "test/engine/runner.test.ts"
+        ]
+      },
+      "provides": [
+        "src/engine/runner.ts: LabeledReceipt, Onboarder, DrillContext, runDrill"
+      ],
+      "requires": [
+        "src/core/types.ts: RoleName, ROLE_NAMES, TESTNET_PASSPHRASE, TESTNET_RPC_URL, RoleRef, DeploymentContracts, Deployment",
+        "src/core/chain-port.ts: InvokeSpec, TxReceipt, SimResult, ChainEvent, EventQuery, EventPage, DeployResult, ChainPort, TxFailedError",
+        "src/core/playbook.ts: Units, TOKEN_DECIMALS, units, formatUnits, ContractErrorName, ActorSpec, SetupStep, IncidentAction, TransferOutTrigger, Control, ControlKind, CONTROL_ROLE, ResponseStep, Check, Playbook, PlaybookInput, PlaybookError, definePlaybook",
+        "src/core/result.ts: StepPhase, StepStatus, StepResult, CheckResult, TxRef, Contention, Detection, Duration, DrillResult",
+        "src/core/errors.ts: CONTRACT_ERRORS, parseContractErrorCode, contractErrorName",
+        "src/core/scval.ts: addressVal, i128Val, u32Val, boolVal, symbolVal, bytesVal, stringVal, u32VecVal, countryProfilesVal, topicFilterSegment, scToBigInt, scToBool, scToAddress, scToSymbol",
+        "src/sim/sim-chain.ts: SimChain, SimEnvironment, createSimEnvironment",
+        "src/engine/invocations.ts: ActorBook, controlInvocation, setupInvocation, incidentInvocation, readInvocation, describeControl",
+        "src/engine/watcher.ts: TransferEvent, decodeTransferEvent, waitForTransfer, DetectionTimeoutError",
+        "src/engine/scheduler.ts: ScheduledStep, StepRunOutcome, runScheduled",
+        "src/engine/checks.ts: evaluateCheck, describeCheck"
+      ],
+      "gate": {
+        "run": "npx vitest run test/engine/runner.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "feat(engine): drill runner with timing, checks and contention",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "engine:12",
+      "subsystem": "engine",
+      "title": "Incident report rendering",
+      "plan": "docs/superpowers/plans/2026-12-18-engine.md",
+      "depends_on": [
+        "engine:2",
+        "engine:3"
+      ],
+      "effort": "medium",
+      "files": {
+        "create": [
+          "src/report/links.ts",
+          "src/report/markdown.ts",
+          "src/report/write.ts"
+        ],
+        "modify": [],
+        "test": [
+          "test/report/report.test.ts"
+        ]
+      },
+      "provides": [
+        "src/report/links.ts: txUrl, contractUrl, accountUrl",
+        "src/report/markdown.ts: renderMarkdown",
+        "src/report/write.ts: resultToJson, writeReport"
+      ],
+      "requires": [
+        "src/core/types.ts: RoleName, ROLE_NAMES, TESTNET_PASSPHRASE, TESTNET_RPC_URL, RoleRef, DeploymentContracts, Deployment",
+        "src/core/playbook.ts: Units, TOKEN_DECIMALS, units, formatUnits, ContractErrorName, ActorSpec, SetupStep, IncidentAction, TransferOutTrigger, Control, ControlKind, CONTROL_ROLE, ResponseStep, Check, Playbook, PlaybookInput, PlaybookError, definePlaybook",
+        "src/core/result.ts: StepPhase, StepStatus, StepResult, CheckResult, TxRef, Contention, Detection, Duration, DrillResult"
+      ],
+      "gate": {
+        "run": "npx vitest run test/report/report.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "feat(report): markdown and JSON incident reports",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "drills:1",
+      "subsystem": "drills",
+      "title": "Claim signing compatible with the Wizard sign-claim tool",
+      "plan": "docs/superpowers/plans/2026-12-18-drills.md",
+      "depends_on": [
+        "engine:1"
+      ],
+      "effort": "high",
+      "model_tier": "top",
+      "files": {
+        "create": [
+          "src/identity/claims.ts"
+        ],
+        "modify": [],
+        "test": [
+          "test/identity/claims.test.ts"
+        ]
+      },
+      "provides": [
+        "src/identity/claims.ts: claimSigningPublicKeyHex, buildClaimMessage, signClaim"
+      ],
+      "requires": [],
+      "gate": {
+        "run": "npx vitest run test/identity/claims.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "feat(identity): Ed25519 claim signing matching the Wizard sign-claim format",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "drills:2",
+      "subsystem": "drills",
+      "title": "Wizard dev-claims onboarder",
+      "plan": "docs/superpowers/plans/2026-12-18-drills.md",
+      "depends_on": [
+        "drills:1",
+        "engine:2",
+        "engine:4",
+        "engine:6",
+        "engine:11"
+      ],
+      "effort": "medium",
+      "model_tier": "top",
+      "files": {
+        "create": [
+          "src/identity/onboarder.ts"
+        ],
+        "modify": [],
+        "test": [
+          "test/identity/onboarder.test.ts"
+        ]
+      },
+      "provides": [
+        "src/identity/onboarder.ts: WizardDevClaimsOnboarder"
+      ],
+      "requires": [
+        "src/identity/claims.ts: claimSigningPublicKeyHex, buildClaimMessage, signClaim",
+        "src/core/types.ts: RoleName, ROLE_NAMES, TESTNET_PASSPHRASE, TESTNET_RPC_URL, RoleRef, DeploymentContracts, Deployment",
+        "src/core/chain-port.ts: InvokeSpec, TxReceipt, SimResult, ChainEvent, EventQuery, EventPage, DeployResult, ChainPort, TxFailedError",
+        "src/core/scval.ts: addressVal, i128Val, u32Val, boolVal, symbolVal, bytesVal, stringVal, u32VecVal, countryProfilesVal, topicFilterSegment, scToBigInt, scToBool, scToAddress, scToSymbol",
+        "src/sim/sim-chain.ts: SimChain, SimEnvironment, createSimEnvironment",
+        "src/engine/runner.ts: LabeledReceipt, Onboarder, DrillContext, runDrill"
+      ],
+      "gate": {
+        "run": "npx vitest run test/identity/onboarder.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "feat(identity): onboard drill actors with Wizard dev claims",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "drills:3",
+      "subsystem": "drills",
+      "title": "The three incident playbooks",
+      "plan": "docs/superpowers/plans/2026-12-18-drills.md",
+      "depends_on": [
+        "engine:3"
+      ],
+      "effort": "medium",
+      "files": {
+        "create": [
+          "src/playbooks/stolen-tokens.ts",
+          "src/playbooks/lost-key.ts",
+          "src/playbooks/emergency-halt.ts",
+          "src/playbooks/index.ts"
+        ],
+        "modify": [],
+        "test": [
+          "test/playbooks/playbooks.test.ts"
+        ]
+      },
+      "provides": [
+        "src/playbooks/index.ts: PLAYBOOKS, getPlaybook"
+      ],
+      "requires": [
+        "src/core/playbook.ts: Units, TOKEN_DECIMALS, units, formatUnits, ContractErrorName, ActorSpec, SetupStep, IncidentAction, TransferOutTrigger, Control, ControlKind, CONTROL_ROLE, ResponseStep, Check, Playbook, PlaybookInput, PlaybookError, definePlaybook"
+      ],
+      "gate": {
+        "run": "npx vitest run test/playbooks/playbooks.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "feat(playbooks): stolen-tokens, lost-key and emergency-halt drills",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "drills:4",
+      "subsystem": "drills",
+      "title": "Offline end-to-end drills",
+      "plan": "docs/superpowers/plans/2026-12-18-drills.md",
+      "depends_on": [
+        "drills:2",
+        "drills:3",
+        "engine:6",
+        "engine:11"
+      ],
+      "effort": "high",
+      "files": {
+        "create": [],
+        "modify": [],
+        "test": [
+          "test/e2e/sim-playbooks.test.ts"
+        ]
+      },
+      "provides": [],
+      "requires": [
+        "src/identity/onboarder.ts: WizardDevClaimsOnboarder",
+        "src/playbooks/index.ts: PLAYBOOKS, getPlaybook",
+        "src/sim/sim-chain.ts: SimChain, SimEnvironment, createSimEnvironment",
+        "src/engine/runner.ts: LabeledReceipt, Onboarder, DrillContext, runDrill"
+      ],
+      "gate": {
+        "run": "npx vitest run test/e2e/sim-playbooks.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "test(e2e): all playbooks pass offline on the simulated chain",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "testnet:1",
+      "subsystem": "testnet",
+      "title": "Day-1 Wizard pipeline spike on testnet (human-gated)",
+      "plan": "docs/superpowers/plans/2026-12-18-testnet.md",
+      "depends_on": [
+        "engine:1"
+      ],
+      "effort": "high",
+      "model_tier": "top",
+      "files": {
+        "create": [
+          "docs/spike/day1-wizard-findings.md"
+        ],
+        "modify": [],
+        "test": [
+          "test/spike/day1-findings.test.ts"
+        ]
+      },
+      "provides": [],
+      "requires": [],
+      "gate": {
+        "run": "npx vitest run test/spike/day1-findings.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "docs(spike): record Day-1 Wizard pipeline findings",
+      "human_gate": true,
+      "gate_profile": "deploy",
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "testnet:2",
+      "subsystem": "testnet",
+      "title": "Deployment file parser and testnet guard",
+      "plan": "docs/superpowers/plans/2026-12-18-testnet.md",
+      "depends_on": [
+        "engine:2"
+      ],
+      "effort": "medium",
+      "model_tier": "top",
+      "files": {
+        "create": [
+          "src/config/deployment.ts"
+        ],
+        "modify": [],
+        "test": [
+          "test/config/deployment.test.ts"
+        ]
+      },
+      "provides": [
+        "src/config/deployment.ts: DeploymentError, parseDeployment, loadDeployment, serializeDeployment"
+      ],
+      "requires": [
+        "src/core/types.ts: RoleName, ROLE_NAMES, TESTNET_PASSPHRASE, TESTNET_RPC_URL, RoleRef, DeploymentContracts, Deployment"
+      ],
+      "gate": {
+        "run": "npx vitest run test/config/deployment.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "feat(config): deployment file parser with testnet guard",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "testnet:3",
+      "subsystem": "testnet",
+      "title": "Signer and secret resolution",
+      "plan": "docs/superpowers/plans/2026-12-18-testnet.md",
+      "depends_on": [
+        "engine:2"
+      ],
+      "effort": "medium",
+      "model_tier": "top",
+      "files": {
+        "create": [
+          "src/config/secrets.ts"
+        ],
+        "modify": [],
+        "test": [
+          "test/config/secrets.test.ts"
+        ]
+      },
+      "provides": [
+        "src/config/secrets.ts: loadEnvFileIfPresent, resolveSigners, resolveClaimSigningSecret"
+      ],
+      "requires": [
+        "src/core/types.ts: RoleName, ROLE_NAMES, TESTNET_PASSPHRASE, TESTNET_RPC_URL, RoleRef, DeploymentContracts, Deployment"
+      ],
+      "gate": {
+        "run": "npx vitest run test/config/secrets.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "feat(config): resolve role signers from env without exposing secrets",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "testnet:4",
+      "subsystem": "testnet",
+      "title": "Stellar RPC chain adapter",
+      "plan": "docs/superpowers/plans/2026-12-18-testnet.md",
+      "depends_on": [
+        "engine:2",
+        "engine:4"
+      ],
+      "effort": "high",
+      "model_tier": "top",
+      "files": {
+        "create": [
+          "src/chain/rpc-chain.ts"
+        ],
+        "modify": [],
+        "test": [
+          "test/chain/rpc-chain.test.ts"
+        ]
+      },
+      "provides": [
+        "src/chain/rpc-chain.ts: RpcServerLike, RpcChain"
+      ],
+      "requires": [
+        "src/core/types.ts: RoleName, ROLE_NAMES, TESTNET_PASSPHRASE, TESTNET_RPC_URL, RoleRef, DeploymentContracts, Deployment",
+        "src/core/chain-port.ts: InvokeSpec, TxReceipt, SimResult, ChainEvent, EventQuery, EventPage, DeployResult, ChainPort, TxFailedError",
+        "src/core/errors.ts: CONTRACT_ERRORS, parseContractErrorCode, contractErrorName",
+        "src/core/scval.ts: addressVal, i128Val, u32Val, boolVal, symbolVal, bytesVal, stringVal, u32VecVal, countryProfilesVal, topicFilterSegment, scToBigInt, scToBool, scToAddress, scToSymbol"
+      ],
+      "gate": {
+        "run": "npx vitest run test/chain/rpc-chain.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "feat(chain): Stellar RPC adapter for testnet",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "testnet:5",
+      "subsystem": "testnet",
+      "title": "Role key generation and env file",
+      "plan": "docs/superpowers/plans/2026-12-18-testnet.md",
+      "depends_on": [
+        "engine:2"
+      ],
+      "effort": "medium",
+      "model_tier": "top",
+      "files": {
+        "create": [
+          "src/provision/keys.ts"
+        ],
+        "modify": [],
+        "test": [
+          "test/provision/keys.test.ts"
+        ]
+      },
+      "provides": [
+        "src/provision/keys.ts: ENV_NAMES, CLAIM_SIGNING_ENV, ProvisionKeys, generateProvisionKeys, renderEnvFile, writeEnvFile"
+      ],
+      "requires": [
+        "src/core/types.ts: RoleName, ROLE_NAMES, TESTNET_PASSPHRASE, TESTNET_RPC_URL, RoleRef, DeploymentContracts, Deployment"
+      ],
+      "gate": {
+        "run": "npx vitest run test/provision/keys.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "feat(provision): generate role keys into a git-ignored env file",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "testnet:6",
+      "subsystem": "testnet",
+      "title": "Wizard config template, paths and manifest parsing",
+      "plan": "docs/superpowers/plans/2026-12-18-testnet.md",
+      "depends_on": [
+        "testnet:1",
+        "engine:2"
+      ],
+      "effort": "medium",
+      "files": {
+        "create": [
+          "wizard/drill-token.template.json",
+          "src/provision/wizard-config.ts",
+          "src/provision/wizard-paths.ts",
+          "src/provision/wizard-manifest.ts"
+        ],
+        "modify": [],
+        "test": [
+          "test/provision/wizard-files.test.ts"
+        ]
+      },
+      "provides": [
+        "src/provision/wizard-config.ts: WIZARD_TEMPLATE_PATH, renderWizardConfig, writeWizardConfig",
+        "src/provision/wizard-paths.ts: WIZARD_CLI_PACKAGE, WIZARD_CLI_VERSION, WizardPaths, wizardPaths",
+        "src/provision/wizard-manifest.ts: WizardManifest, parseWizardManifest, toDeploymentContracts"
+      ],
+      "requires": [
+        "src/core/types.ts: RoleName, ROLE_NAMES, TESTNET_PASSPHRASE, TESTNET_RPC_URL, RoleRef, DeploymentContracts, Deployment"
+      ],
+      "gate": {
+        "run": "npx vitest run test/provision/wizard-files.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "feat(provision): Wizard config template, paths and manifest parsing",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "testnet:7",
+      "subsystem": "testnet",
+      "title": "Child process runner and bash resolution",
+      "plan": "docs/superpowers/plans/2026-12-18-testnet.md",
+      "depends_on": [
+        "engine:1"
+      ],
+      "effort": "medium",
+      "model_tier": "top",
+      "files": {
+        "create": [
+          "src/provision/process.ts"
+        ],
+        "modify": [],
+        "test": [
+          "test/provision/process.test.ts"
+        ]
+      },
+      "provides": [
+        "src/provision/process.ts: ProcessResult, RunProcessOptions, resolveBash, npxCommand, runProcess"
+      ],
+      "requires": [],
+      "gate": {
+        "run": "npx vitest run test/provision/process.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "feat(provision): cross-platform process runner and bash resolution",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "testnet:8",
+      "subsystem": "testnet",
+      "title": "Claim issuer setup and provisioning orchestration",
+      "plan": "docs/superpowers/plans/2026-12-18-testnet.md",
+      "depends_on": [
+        "testnet:2",
+        "testnet:5",
+        "testnet:6",
+        "testnet:7",
+        "engine:2",
+        "engine:4",
+        "engine:5",
+        "engine:6",
+        "drills:1"
+      ],
+      "effort": "high",
+      "model_tier": "top",
+      "files": {
+        "create": [
+          "src/provision/identity-setup.ts",
+          "src/provision/process-boundary.ts",
+          "src/provision/provision.ts"
+        ],
+        "modify": [],
+        "test": [
+          "test/provision/provision.test.ts"
+        ]
+      },
+      "provides": [
+        "src/provision/identity-setup.ts: ClaimIssuerSetup, setupClaimIssuer",
+        "src/provision/provision.ts: ProvisionDeps, ProvisionOptions, provision"
+      ],
+      "requires": [
+        "src/core/types.ts: RoleName, ROLE_NAMES, TESTNET_PASSPHRASE, TESTNET_RPC_URL, RoleRef, DeploymentContracts, Deployment",
+        "src/core/chain-port.ts: InvokeSpec, TxReceipt, SimResult, ChainEvent, EventQuery, EventPage, DeployResult, ChainPort, TxFailedError",
+        "src/core/scval.ts: addressVal, i128Val, u32Val, boolVal, symbolVal, bytesVal, stringVal, u32VecVal, countryProfilesVal, topicFilterSegment, scToBigInt, scToBool, scToAddress, scToSymbol",
+        "src/sim/rwa-model.ts: WasmKind, SimContractError, SimEmittedEvent, RwaModelConfig, ModelCallResult, RwaModel",
+        "src/sim/sim-chain.ts: SimChain, SimEnvironment, createSimEnvironment",
+        "src/identity/claims.ts: claimSigningPublicKeyHex, buildClaimMessage, signClaim",
+        "src/config/deployment.ts: DeploymentError, parseDeployment, loadDeployment, serializeDeployment",
+        "src/provision/keys.ts: ENV_NAMES, CLAIM_SIGNING_ENV, ProvisionKeys, generateProvisionKeys, renderEnvFile, writeEnvFile",
+        "src/provision/wizard-config.ts: WIZARD_TEMPLATE_PATH, renderWizardConfig, writeWizardConfig",
+        "src/provision/wizard-paths.ts: WIZARD_CLI_PACKAGE, WIZARD_CLI_VERSION, WizardPaths, wizardPaths",
+        "src/provision/wizard-manifest.ts: WizardManifest, parseWizardManifest, toDeploymentContracts",
+        "src/provision/process.ts: ProcessResult, RunProcessOptions, resolveBash, npxCommand, runProcess"
+      ],
+      "gate": {
+        "run": "npx vitest run test/provision/provision.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "feat(provision): provision a Wizard token stack and claim issuer",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "testnet:8.1",
+      "subsystem": "testnet",
+      "title": "Wait for CTI trust before allowing the claim signing key",
+      "plan": "docs/superpowers/plans/2026-12-18-testnet.md",
+      "depends_on": [
+        "testnet:8",
+        "engine:2",
+        "engine:4",
+        "drills:1"
+      ],
+      "effort": "medium",
+      "model_tier": "top",
+      "files": {
+        "create": [],
+        "modify": [
+          "src/provision/identity-setup.ts"
+        ],
+        "test": [
+          "test/provision/identity-order.test.ts"
+        ]
+      },
+      "provides": [],
+      "requires": [
+        "src/provision/identity-setup.ts: ClaimIssuerSetup, setupClaimIssuer",
+        "src/core/chain-port.ts: InvokeSpec, TxReceipt, SimResult, ChainEvent, EventQuery, EventPage, DeployResult, ChainPort, TxFailedError",
+        "src/core/scval.ts: addressVal, i128Val, u32Val, boolVal, symbolVal, bytesVal, stringVal, u32VecVal, countryProfilesVal, topicFilterSegment, scToBigInt, scToBool, scToAddress, scToSymbol",
+        "src/identity/claims.ts: claimSigningPublicKeyHex, buildClaimMessage, signClaim"
+      ],
+      "gate": {
+        "run": "npx vitest run test/provision/identity-order.test.ts test/provision/provision.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "fix(provision): await CTI trust before allowing claim keys",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "testnet:9",
+      "subsystem": "testnet",
+      "title": "CLI argument parsing",
+      "plan": "docs/superpowers/plans/2026-12-18-testnet.md",
+      "depends_on": [
+        "engine:1"
+      ],
+      "effort": "low",
+      "files": {
+        "create": [
+          "src/cli/args.ts"
+        ],
+        "modify": [],
+        "test": [
+          "test/cli/args.test.ts"
+        ]
+      },
+      "provides": [
+        "src/cli/args.ts: CliCommand, CliUsageError, parseCli"
+      ],
+      "requires": [],
+      "gate": {
+        "run": "npx vitest run test/cli/args.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "feat(cli): argument parsing",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "testnet:10",
+      "subsystem": "testnet",
+      "title": "CLI commands and entry point",
+      "plan": "docs/superpowers/plans/2026-12-18-testnet.md",
+      "depends_on": [
+        "testnet:2",
+        "testnet:3",
+        "testnet:4",
+        "testnet:5",
+        "testnet:7",
+        "testnet:8",
+        "testnet:9",
+        "engine:2",
+        "engine:3",
+        "engine:6",
+        "engine:11",
+        "engine:12",
+        "drills:2",
+        "drills:3"
+      ],
+      "effort": "high",
+      "model_tier": "top",
+      "files": {
+        "create": [
+          "src/cli/commands.ts",
+          "src/cli.ts"
+        ],
+        "modify": [],
+        "test": [
+          "test/cli/commands.test.ts"
+        ]
+      },
+      "provides": [
+        "src/cli/commands.ts: CliIo, runCli"
+      ],
+      "requires": [
+        "src/cli/args.ts: CliCommand, CliUsageError, parseCli",
+        "src/config/deployment.ts: DeploymentError, parseDeployment, loadDeployment, serializeDeployment",
+        "src/config/secrets.ts: loadEnvFileIfPresent, resolveSigners, resolveClaimSigningSecret",
+        "src/chain/rpc-chain.ts: RpcServerLike, RpcChain",
+        "src/provision/keys.ts: ENV_NAMES, CLAIM_SIGNING_ENV, ProvisionKeys, generateProvisionKeys, renderEnvFile, writeEnvFile",
+        "src/provision/provision.ts: ProvisionDeps, ProvisionOptions, provision",
+        "src/core/types.ts: RoleName, ROLE_NAMES, TESTNET_PASSPHRASE, TESTNET_RPC_URL, RoleRef, DeploymentContracts, Deployment",
+        "src/core/result.ts: StepPhase, StepStatus, StepResult, CheckResult, TxRef, Contention, Detection, Duration, DrillResult",
+        "src/sim/sim-chain.ts: SimChain, SimEnvironment, createSimEnvironment",
+        "src/engine/runner.ts: LabeledReceipt, Onboarder, DrillContext, runDrill",
+        "src/report/write.ts: resultToJson, writeReport",
+        "src/identity/onboarder.ts: WizardDevClaimsOnboarder",
+        "src/playbooks/index.ts: PLAYBOOKS, getPlaybook",
+        "src/provision/process.ts: ProcessResult, RunProcessOptions, resolveBash, npxCommand, runProcess"
+      ],
+      "gate": {
+        "run": "npx vitest run test/cli/commands.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "feat(cli): list, run, provision and demo commands",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "testnet:11",
+      "subsystem": "testnet",
+      "title": "Full offline verification",
+      "plan": "docs/superpowers/plans/2026-12-18-testnet.md",
+      "depends_on": [
+        "testnet:10",
+        "drills:4"
+      ],
+      "effort": "medium",
+      "files": {
+        "create": [],
+        "modify": [
+          "package.json",
+          "test/scaffold.test.ts"
+        ],
+        "test": [
+          "test/e2e/offline-suite.test.ts"
+        ]
+      },
+      "provides": [],
+      "requires": [],
+      "gate": {
+        "run": "npx vitest run test/e2e/offline-suite.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "test(e2e): typecheck and offline demo verification",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "ship:1",
+      "subsystem": "ship",
+      "title": "Provision the drill token on testnet (human-gated)",
+      "plan": "docs/superpowers/plans/2026-12-18-ship.md",
+      "depends_on": [
+        "testnet:2",
+        "testnet:10",
+        "testnet:1",
+        "testnet:8.1"
+      ],
+      "effort": "medium",
+      "model_tier": "top",
+      "files": {
+        "create": [
+          "drill.deployment.json"
+        ],
+        "modify": [],
+        "test": [
+          "test/ship/deployment-file.test.ts"
+        ]
+      },
+      "provides": [
+        "drill.deployment.json: testnet deployment of the Wizard-generated drill token"
+      ],
+      "requires": [
+        "src/config/deployment.ts: DeploymentError, parseDeployment, loadDeployment, serializeDeployment"
+      ],
+      "gate": {
+        "run": "npx vitest run test/ship/deployment-file.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "chore(ship): testnet deployment of the drill token",
+      "human_gate": true,
+      "gate_profile": "deploy",
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "ship:2",
+      "subsystem": "ship",
+      "title": "Run all drills live and commit the evidence (human-gated)",
+      "plan": "docs/superpowers/plans/2026-12-18-ship.md",
+      "depends_on": [
+        "ship:1"
+      ],
+      "effort": "medium",
+      "model_tier": "top",
+      "files": {
+        "create": [
+          "reports/evidence/stolen-tokens.md",
+          "reports/evidence/stolen-tokens.json",
+          "reports/evidence/lost-key.md",
+          "reports/evidence/lost-key.json",
+          "reports/evidence/emergency-halt.md",
+          "reports/evidence/emergency-halt.json"
+        ],
+        "modify": [],
+        "test": [
+          "test/ship/evidence.test.ts"
+        ]
+      },
+      "provides": [
+        "reports/evidence: live testnet drill reports for stolen-tokens, lost-key and emergency-halt"
+      ],
+      "requires": [],
+      "gate": {
+        "run": "npx vitest run test/ship/evidence.test.ts",
+        "expect": "PASS"
+      },
+      "commit": "docs(evidence): live testnet drill reports",
+      "human_gate": true,
+      "gate_profile": "secret",
+      "allow_empty": false,
+      "status": "pending"
+    },
+    {
+      "id": "ship:3",
+      "subsystem": "ship",
+      "title": "Judge-facing README (R3-cli-tool v1 + event overlay)",
+      "plan": "docs/superpowers/plans/2026-12-18-ship.md",
+      "depends_on": [
+        "testnet:11"
+      ],
+      "effort": "medium",
+      "files": {
+        "create": [],
+        "modify": [
+          "README.md"
+        ],
+        "test": []
+      },
+      "provides": [
+        "README.md: R3-cli-tool v1 + event-overlay"
+      ],
+      "requires": [],
+      "gate": {
+        "run": "node -e \"const want=['# Issuer Fire Drill','## Demo','## What it does','## Quickstart','## Built at Stellar Hacks: Full Orbit','## Install','## Usage','## Commands / API reference','## How it works','## How to run','## Roadmap','## License'];let ok=false;try{const lines=require('node:fs').readFileSync('README.md','utf8').replace(/^\\uFEFF/,'').split(/\\r\\n|[\\r\\n]/);let inFence=false;const got=[];for(const line of lines){if(/^\\x60{3}/.test(line))inFence=!inFence;else if(!inFence&&/^#{1,2} /.test(line))got.push(line)}ok=lines[0]==='<!-- readme-schema: R3-cli-tool v1 + event-overlay -->'&&got.length===want.length&&got.every((line,i)=>line===want[i]);}catch{}console.log(ok?'PASS':'FAIL');process.exitCode=ok?0:1\"",
+        "expect": "PASS"
+      },
+      "commit": "docs: judge-facing README with run instructions",
+      "human_gate": false,
+      "allow_empty": false,
+      "status": "pending"
+    }
+  ]
+}
