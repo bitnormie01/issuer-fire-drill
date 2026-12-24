@@ -1,0 +1,84 @@
+{
+  "title": "Issuer Fire Drill",
+  "baseUrl": "https://bitnormie01.github.io/issuer-fire-drill/",
+  "viewport": {
+    "width": 1360,
+    "height": 765
+  },
+  "layout": "framed",
+  "targetSeconds": 90,
+  "disclosures": [
+    "Public Stellar Testnet examples and prior results",
+    "synthetic voice Kokoro af_heart",
+    "no sped-up footage"
+  ],
+  "scenes": [
+    {
+      "id": "s0",
+      "title": "Issuer Fire Drill",
+      "minSeconds": 5.3,
+      "retakes": 3,
+      "sentences": [
+        "What happens if the emergency key cannot actually pause your token?"
+      ]
+    },
+    {
+      "id": "s1",
+      "title": "Read the drill report",
+      "minSeconds": 18.5,
+      "retakes": 3,
+      "sentences": [
+        "An issuer needs to know which controls work before an incident happens.",
+        "This report comes from a staged exercise on Stellar Testnet.",
+        "All three drills passed on this deployment.",
+        "The slowest containment took two ledgers, about ten seconds."
+      ]
+    },
+    {
+      "id": "s2",
+      "title": "When the pause fails",
+      "minSeconds": 24.8,
+      "retakes": 3,
+      "sentences": [
+        "Now compare a run with one role assigned incorrectly.",
+        "The responder tries to pause the token after a staged theft.",
+        "The contract rejects the request because that key lacks permission.",
+        "Nine hundred tokens stay with the exploiter.",
+        "The report identifies the missing role, giving the operator a specific repair to make."
+      ]
+    },
+    {
+      "id": "s3",
+      "title": "A different deployment",
+      "minSeconds": 19.9,
+      "retakes": 3,
+      "sentences": [
+        "Here is a second token that someone configured by hand.",
+        "Its operations share a key, and the theft drill takes four ledgers.",
+        "Follow the linked transactions to check the sequence.",
+        "That extra time is worth investigating even though the drill passed."
+      ]
+    },
+    {
+      "id": "s4",
+      "title": "Rehearse offline",
+      "minSeconds": 13.6,
+      "retakes": 3,
+      "sentences": [
+        "Start with the simulator to learn the workflow without using keys.",
+        "It labels the results as simulated.",
+        "Keep those results separate from evidence about your own deployed controls."
+      ]
+    },
+    {
+      "id": "s5",
+      "title": "Try it yourself",
+      "minSeconds": 5.8,
+      "retakes": 3,
+      "sentences": [
+        "Scan for the reports and the instructions for running your own drill."
+      ]
+    }
+  ],
+  "generatedFrom": "docs/demo/2026-12-24-demo-script.md@sha256:8729f566ff5cd28da9f19ef9b3e522165610870981de0e5cc14b4cf7ba3e9fdf"
+}
